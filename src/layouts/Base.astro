@@ -1,0 +1,71 @@
+---
+import '@fontsource/michroma/400.css';
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const nav = [
+  ['#problem', 'Problem'],
+  ['#how', 'How it works'],
+  ['#results', 'Results'],
+  ['#product', 'Product'],
+  ['#market', 'Market'],
+  ['#business', 'Business'],
+  ['#team', 'Team'],
+];
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Hidden from search engines, as the Conrad guide allows. Remove when the team wants the site found. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#05080f" />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="strip">Conrad Challenge 2026-27 · Innovation Stage · Energy &amp; Environment</div>
+    <nav class="nav" data-open="false" aria-label="Main">
+      <div class="wrap">
+        <a class="brand" href={`${base}/`} aria-label="OCCA home">
+          <Logo size={28} />
+          <span class="word">OCCA</span>
+        </a>
+        <ul id="nav-links">
+          {nav.map(([href, label]) => <li><a href={`${base}/${href}`}>{label}</a></li>)}
+        </ul>
+        <a class="cta" href={`${base}/#contact`}>Contact</a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+    </nav>
+    <main id="main">
+      <slot />
+    </main>
+    <slot name="footer" />
+    <script>
+      const nav = document.querySelector('.nav') as HTMLElement | null;
+      const btn = document.querySelector('.menu-btn') as HTMLButtonElement | null;
+      if (nav && btn) {
+        const set = (open: boolean) => {
+          nav.dataset.open = String(open);
+          btn.setAttribute('aria-expanded', String(open));
+          btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        };
+        btn.addEventListener('click', () => set(nav.dataset.open !== 'true'));
+        nav.querySelectorAll('ul a').forEach((a) => a.addEventListener('click', () => set(false)));
+      }
+    </script>
+  </body>
+</html>

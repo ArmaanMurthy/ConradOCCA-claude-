@@ -1,0 +1,15 @@
+---
+// Shows public/images/<file> if it exists, otherwise a dashed placeholder
+// naming the file, so dropping the image in is all it takes.
+import fs from 'node:fs';
+import path from 'node:path';
+interface Props { file: string; alt: string; ratio?: string; class?: string; eager?: boolean; width?: number; height?: number }
+const { file, alt, ratio = '4 / 3', class: cls = '', eager = false, width, height } = Astro.props;
+const exists = fs.existsSync(path.join(process.cwd(), 'public', 'images', file));
+const src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/${file}`;
+---
+{exists
+  ? <img src={src} alt={alt} class={`shot ${cls}`} loading={eager ? 'eager' : 'lazy'} decoding="async" width={width} height={height} style={`aspect-ratio:${ratio};object-fit:cover`} />
+  : <div class={`slot ${cls}`} style={`aspect-ratio:${ratio}`} role="img" aria-label={`Placeholder for image: ${alt}`}>
+      <span>Image to come<br /><code>{file}</code><br /><small>{alt}</small></span>
+    </div>}

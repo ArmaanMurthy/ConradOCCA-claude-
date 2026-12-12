@@ -1,0 +1,10 @@
+---
+// Proposed mark: a dot (a person in the room) sending two infrared arcs
+// (the command to the AC). Awaiting Armaan's approval.
+interface Props { size?: number }
+const { size = 28 } = Astro.props;
+---
+<svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+  <circle cx="22" cy="32" r="6" fill="#6FE0F0" />
+  <path d="M34 20a17 17 0 0 1 0 24M41 13a27 27 0 0 1 0 38" fill="none" stroke="#6FE0F0" stroke-width="4" stroke-linecap="round" />
+</svg>

@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title="Page not found | OCCA" description="This page does not exist.">
+  <section class="block">
+    <div class="wrap narrow" style="text-align:center">
+      <h1 style="font-size:2rem">Page not found</h1>
+      <p class="lead" style="margin-top:16px">This room is empty, so we switched it off.</p>
+      <p><a class="btn" href={`${base}/`}>Back to OCCA</a></p>
+    </div>
+  </section>
+</Base>
