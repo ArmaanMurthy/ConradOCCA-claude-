@@ -7,6 +7,7 @@ import SavingsChart from '../components/SavingsChart.astro';
 import Logo from '../components/Logo.astro';
 import { tests, testSetup, countingAdds, officeYear, partsCost, sources } from '../data/content';
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
 ---
@@ -26,7 +27,8 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
         </div>
       </div>
       <div class="hero-device">
-        <ImageSlot file="occa-v2-device.jpg" alt="OCCA version 2 mounted on a wall" ratio="4 / 5" eager />
+        <ImageSlot file="occa-v2-device.jpg" alt="OCCA version 2 mounted on a wall" ratio="3 / 4" eager width={960} height={1280} class="hero-photo" />
+        <canvas class="hero-canvas" aria-hidden="true"></canvas>
       </div>
       <p class="hero-side">
         OCCA (Occupancy-Controlled Cooling Automation) is a small device that counts the people in a room and controls the AC already on the wall.
@@ -88,53 +90,84 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
     </div>
   </section>
 
-  <!-- ============ HOW IT WORKS ============ -->
-  <section class="block alt" id="how">
-    <div class="wrap">
-      <div class="head center">
-        <span class="eyebrow">How it works</span>
-        <h2>How a headcount becomes an AC setting</h2>
-        <p class="lead">OCCA sits high on a wall facing the room and runs from a 5 V adaptor. Nothing inside the AC is opened or rewired.</p>
-      </div>
-      <div class="steps">
-        <div class="step">
+  <!-- ============ HOW IT WORKS: scroll-driven 3D tour ============ -->
+  <section class="tour" id="how" aria-label="How it works">
+    <div class="tour-stage">
+      <img class="tour-fallback" src={`${base}/images/occa-v2-device.jpg`} alt="OCCA version 2 on a wall" loading="lazy" decoding="async" width="960" height="1280" />
+      <canvas class="tour-canvas" aria-hidden="true"></canvas>
+      <div class="tour-labels" aria-hidden="true"></div>
+    </div>
+    <div class="tour-steps">
+      <article class="tour-step is-active">
+        <div class="panel">
+          <span class="eyebrow">How it works</span>
+          <h2>Meet version 2</h2>
+          <p class="lead">It sits high on a wall facing the room and runs from a 5 V adaptor. Nothing inside the AC is opened or rewired.</p>
+          <p class="muted small">This is a 3D model of the device we tested in November 2026, built from its photo. Scroll to see what it does.</p>
+        </div>
+      </article>
+      <article class="tour-step">
+        <div class="panel">
           <span class="n">01</span>
           <h3>Count the people</h3>
-          <p class="muted" style="margin-top:10px">A wide-angle camera sees the whole room. Face detection runs on the device itself, so no image is stored and none leaves it. It needs no internet.</p>
+          <p>A wide-angle camera sees the whole room. Face detection runs on the device itself, so no image is stored and none leaves it. It needs no internet.</p>
+          <p class="muted small">A person who looks away stays in the count for 30 seconds.</p>
         </div>
-        <div class="step">
+      </article>
+      <article class="tour-step">
+        <div class="panel">
           <span class="n">02</span>
           <h3>Decide the setting</h3>
-          <ul style="margin-top:10px">
+          <ul>
             <li>Room empty for 3 minutes: AC off. It comes back on when someone returns.</li>
             <li>Base temperature from the India Model for Adaptive Comfort<sup><a href={`#src-${src('imac')}`}>{src('imac')}</a></sup>, which uses the last 30 days of outdoor temperature.</li>
             <li>1 °C cooler for 2 to 3 people, 2 °C for 4 to 5, 3 °C for 6 or more. Always between 18 and 28 °C.</li>
-            <li>Humidity at 65% or more for 10 minutes: DRY mode.</li>
+            <li>The DHT11 on top reads humidity. At 65% or more for 10 minutes, the AC goes to DRY mode.</li>
           </ul>
         </div>
-        <div class="step">
+      </article>
+      <article class="tour-step">
+        <div class="panel">
           <span class="n">03</span>
-          <h3>Send the AC's own command</h3>
-          <p class="muted" style="margin-top:10px">OCCA builds the infrared signal the AC's remote would send: a 10-byte frame on a 38 kHz carrier, with a checksum, carrying the full AC state. Two IR LEDs send it across the room.</p>
-          <p class="muted small">A person who looks away stays in the count for 30 seconds, and setting changes are at least 2 minutes apart, so the AC doesn't keep beeping.</p>
+          <h3>Send the AC its own command</h3>
+          <p>OCCA builds the infrared signal the AC's remote would send: a 10-byte frame on a 38 kHz carrier, with a checksum, carrying the full AC state. Two IR LEDs send it across the room.</p>
+          <p class="muted small">Setting changes are at least 2 minutes apart, so the AC doesn't keep beeping.</p>
         </div>
-      </div>
+      </article>
+      <article class="tour-step">
+        <div class="panel">
+          <span class="n">04</span>
+          <h3>What's inside</h3>
+          <p>A Raspberry Pi Zero 2 W, a wide-angle camera, a DHT11 sensor, a small OLED screen and two IR LEDs driven by a BC547 transistor. {inr(partsCost.v2)} in parts.</p>
+          <p class="muted small">Simplified model. The parts are real, but their layout inside the case is approximate.</p>
+        </div>
+      </article>
+    </div>
+  </section>
 
+  <!-- ============ LIVE VIEW ============ -->
+  <section class="block alt" id="liveview">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">What the camera sees</span>
+        <h2>The count, live</h2>
+        <p class="lead">OCCA's live view during testing at Blue Star's R&amp;D facility. The top line is the headcount.</p>
+      </div>
       <div class="liveview">
         <figure>
-          <ImageSlot file="liveview-empty.jpg" alt="OCCA live view of the empty test room" ratio="4 / 3" />
+          <ImageSlot file="liveview-empty.jpg" alt="OCCA live view of the empty test room, showing HC 0 and ROOM EMPTY: AC OFF" ratio="4 / 3" />
           <figcaption><b>0 people.</b> Room empty, AC switched off.</figcaption>
         </figure>
         <figure>
-          <ImageSlot file="liveview-2.jpg" alt="OCCA live view counting two people" ratio="4 / 3" />
-          <figcaption><b>2 people</b> counted.</figcaption>
+          <ImageSlot file="liveview-2.jpg" alt="OCCA live view counting two people on a sofa, both looking at their phones" ratio="4 / 3" />
+          <figcaption><b>2 people</b> counted, both looking down at their phones.</figcaption>
         </figure>
         <figure>
           <ImageSlot file="liveview-3.jpg" alt="OCCA live view counting three people" ratio="4 / 3" />
           <figcaption><b>3 people</b> counted.</figcaption>
         </figure>
       </div>
-      <p class="muted small" style="margin-top:14px">Screens from OCCA's live view during testing at Blue Star's R&amp;D facility. Faces are blurred here. The device itself never saves an image.</p>
+      <p class="muted small" style="margin-top:14px">Faces are blurred here. The device itself never saves an image.</p>
     </div>
   </section>
 
@@ -258,7 +291,7 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
           <p class="lead" style="margin-top:20px">Built in November 2026. A Raspberry Pi with a wide-angle camera keeps the whole room in view, and a transistor driver gives the infrared signal the range to reach the AC.</p>
           <p class="muted">Armaan designed the enclosure in Onshape and wrote the control firmware and the infrared packet builder.</p>
         </div>
-        <ImageSlot file="occa-v2-device.jpg" alt="OCCA version 2 on the wall of the test room" ratio="4 / 3" />
+        <figure style="margin:0"><ImageSlot file="occa-v2-device.jpg" alt="Photo of OCCA version 2 on the wall of the test room, its OLED showing HC 1, T 31C, RH 56%, AC COOL 25C" ratio="4 / 3" width={960} height={1280} /><figcaption class="muted small" style="margin-top:10px">The real device. The OLED shows the headcount (HC), room temperature and humidity, and the command it last sent the AC.</figcaption></figure>
       </div>
 
       <h3 style="margin:56px 0 18px; text-align:center">Specifications</h3>
@@ -565,4 +598,7 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
       </div>
     </div>
   </footer>
+  <script>
+    import '../scripts/boot';
+  </script>
 </Base>

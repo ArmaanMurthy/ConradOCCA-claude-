@@ -12,9 +12,10 @@ Each of these shows on the page as a yellow `[ ... ]` tag or a dashed image box.
 - [ ] Sourced count of Mumbai offices or office floor space with split ACs (market)
 - [ ] Confirm what buyers want with three to five facilities heads (market)
 
-## Images to add
-- [ ] `public/images/occa-v2-device.jpg`
-- [ ] `public/images/liveview-empty.jpg`, `liveview-2.jpg`, `liveview-3.jpg` (cropped)
+## Images
+- [x] Device photo and three live-view screenshots added from Drive (status bar and IP address cropped off)
+- [ ] OK to show the live-view screenshots publicly? They show people (faces blurred). Brief says ask first.
+- [ ] Optional: export the Onshape enclosure as glTF/GLB so the 3D model can use the real CAD shape
 
 ## Wording and brand to approve
 - [ ] Mission, vision and values (story section, marked PROPOSED)

@@ -6,6 +6,7 @@ Team website for OCCA (Occupancy-Controlled Cooling Automation), Conrad Challeng
 
 - [Astro](https://astro.build) 7, static output. The page ships as plain HTML and CSS, plus a few lines of JavaScript for the phone menu.
 - Charts are SVG drawn at build time (`src/components/EnergyChart.astro`, `SavingsChart.astro`). No chart library, so they work without JavaScript.
+- A 3D model of OCCA v2, drawn with [three.js](https://threejs.org) (`src/scripts/`). It is built in code from the device photo: `occa-model.ts` is the model, `hero3d.ts` the hero scene, `tour3d.ts` the scroll-driven "How it works" tour, `boot.ts` loads them after first paint and runs the scroll-in animations. With no WebGL or no JavaScript the page shows the photo instead. Motion is reduced for people who ask their system for less motion.
 - Fonts are self-hosted from npm (Michroma for display, Inter for text), with no Google Fonts call at runtime.
 - `noindex` meta tag and `robots.txt` keep it out of search engines, as the Conrad guide allows.
 
@@ -19,7 +20,7 @@ src/components/          logo, charts, image slot, placeholder tag
 src/styles/global.css    all styles
 public/images/           photos go here (see below)
 scripts/check-links.mjs  checks every link and anchor in the build
-scripts/single-file.mjs  makes a one-file preview (not used for deployment)
+scripts/make-preview.mjs copies the build to preview/ with relative paths
 docs/                    reference-site analysis and brand proposal
 PLACEHOLDERS.md          everything the team still has to fill
 ```
@@ -35,7 +36,7 @@ npm run check-links  # run after build; fails on any broken link or file:// link
 
 ## Adding the photos
 
-Put these files in `public/images/` and rebuild. Until a file exists, the page shows a dashed placeholder with its name.
+These are in `public/images/`. A missing file shows as a dashed placeholder with its name.
 
 | File | What |
 |---|---|

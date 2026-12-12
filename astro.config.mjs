@@ -7,4 +7,5 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   output: 'static',
   build: { inlineStylesheets: 'auto' },
+  vite: { build: { chunkSizeWarningLimit: 700 } },
 });
