@@ -19,8 +19,8 @@ Each of these shows on the page as a yellow `[ ... ]` tag or a dashed image box.
 
 ## Wording and brand to approve
 - [ ] Mission, vision and values (story section, marked PROPOSED)
-- [ ] Logo, colours and name styling (see docs/brand.md)
-- [ ] Tagline: "An AC that cools for the people in the room."
+- [ ] Logo, colours and name styling: new light "statement" direction, green and ink (see docs/brand.md)
+- [ ] Headline: "Cooling for the people in the room."
 
 ## Checks before going public
 - [ ] OK to name Blue Star's engineers (Sheetal Kulkarni, Amey Samant, Viksit Pandey, Ajit Jadhav) in the thanks, and Sheetal Kulkarni in the letter card?

@@ -5,11 +5,11 @@ const { switchOff, occa } = Astro.props;
 const W = 380, left = 118, right = 52, barH = 30, gap = 20, top = 6, MAX = 40;
 const x = (v: number) => (v / MAX) * (W - left - right);
 const rows = [
-  { name: 'Switch-off only', sub: 'modelled', v: switchOff, fill: 'rgba(34,169,196,0.45)' },
-  { name: 'OCCA', sub: 'switch-off + count', v: occa, fill: 'var(--with)' },
+  { name: 'Switch-off only', sub: 'modelled', v: switchOff, fill: '#8fc4a9' },
+  { name: 'OCCA', sub: 'measured', v: occa, fill: 'var(--green)' },
 ];
 const H = top + rows.length * (barH + gap) + 22;
-const r = 4;
+const r = 3;
 const barPath = (w: number, y: number) =>
   `M${left},${y} H${left + w - r} Q${left + w},${y} ${left + w},${y + r} V${y + barH - r} Q${left + w},${y + barH} ${left + w - r},${y + barH} H${left} Z`;
 ---
@@ -17,8 +17,8 @@ const barPath = (w: number, y: number) =>
   <title id="sav-t">Test 1 saving: switching off empty rooms alone, modelled, {switchOff}%. OCCA, measured, {occa}%.</title>
   {[0, 10, 20, 30, 40].map((t) => (
     <g>
-      <line x1={left + x(t)} x2={left + x(t)} y1={top - 4} y2={H - 20} stroke="rgba(141,178,230,0.14)" />
-      <text x={left + x(t)} y={H - 4} fill="#9aa8bf" font-size="12" text-anchor="middle">{t}%</text>
+      <line x1={left + x(t)} x2={left + x(t)} y1={top - 4} y2={H - 20} stroke={t === 0 ? '#11231a' : '#d9e0da'} />
+      <text x={left + x(t)} y={H - 4} fill="#4a5b52" font-size="12" text-anchor="middle">{t}%</text>
     </g>
   ))}
   {rows.map((row, i) => {
@@ -26,10 +26,10 @@ const barPath = (w: number, y: number) =>
     return (
       <g class="bar">
         <title>{row.name} ({row.sub}): {row.v}% saving</title>
-        <text x={left - 12} y={y + barH / 2 - 2} fill="#e8eef6" font-size="13.5" font-weight="600" text-anchor="end">{row.name}</text>
-        <text x={left - 12} y={y + barH / 2 + 14} fill="#9aa8bf" font-size="12" text-anchor="end">{row.sub}</text>
+        <text x={left - 12} y={y + barH / 2 - 2} fill="#11231a" font-size="13.5" font-weight="600" text-anchor="end">{row.name}</text>
+        <text x={left - 12} y={y + barH / 2 + 14} fill="#4a5b52" font-size="12" text-anchor="end">{row.sub}</text>
         <path d={barPath(x(row.v), y)} fill={row.fill} />
-        <text x={left + x(row.v) + 8} y={y + barH / 2 + 5} fill="#e8eef6" font-size="14" font-weight="600">{row.v}%</text>
+        <text class="val" x={left + x(row.v) + 8} y={y + barH / 2 + 5} fill="#11231a" font-size="14" font-weight="600">{row.v}%</text>
       </g>
     );
   })}

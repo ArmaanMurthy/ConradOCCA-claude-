@@ -1,6 +1,5 @@
 ---
-import '@fontsource/michroma/400.css';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/archivo/wdth.css';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 
@@ -8,7 +7,6 @@ interface Props { title: string; description: string }
 const { title, description } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const nav = [
-  ['#problem', 'Problem'],
   ['#how', 'How it works'],
   ['#results', 'Results'],
   ['#product', 'Product'],
@@ -26,7 +24,7 @@ const nav = [
     <meta name="robots" content="noindex, nofollow" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#05080f" />
+    <meta name="theme-color" content="#f4f6f1" />
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -34,8 +32,6 @@ const nav = [
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <div class="progress" aria-hidden="true"></div>
-    <div class="strip">Conrad Challenge 2026-27 · Innovation Stage · Energy &amp; Environment</div>
     <nav class="nav" data-open="false" aria-label="Main">
       <div class="wrap">
         <a class="brand" href={`${base}/`} aria-label="OCCA home">
@@ -45,7 +41,7 @@ const nav = [
         <ul id="nav-links">
           {nav.map(([href, label]) => <li><a href={`${base}/${href}`}>{label}</a></li>)}
         </ul>
-        <a class="cta" href={`${base}/#contact`}>Contact</a>
+        <a class="btn cta" href={`${base}/#contact`}>Host a pilot</a>
         <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>

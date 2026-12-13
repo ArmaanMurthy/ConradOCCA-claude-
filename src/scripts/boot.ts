@@ -38,55 +38,13 @@ if (webglOK()) {
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
 }
 
-// ---------- reveal on scroll ----------
-const revealSel = '.block .head, .card, .callout, .chart-card, .spec, .member, .road li, .headline, .liveview figure, .limits, .compare, .stat';
-const revealEls = [...document.querySelectorAll<HTMLElement>(revealSel)];
-revealEls.forEach((el) => {
-  el.classList.add('reveal');
-  const sibs = el.parentElement ? [...el.parentElement.children].filter((c) => c.matches(revealSel)) : [];
-  el.style.setProperty('--d', `${Math.min(sibs.indexOf(el), 6) * 70}ms`);
-});
-
-// ---------- count-up numbers ----------
-const countSel = '.stat .num, .callout .num, .headline .big, .chart-card .saving';
-const fmt = (n: number, dec: number, grouped: boolean) =>
-  grouped ? n.toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : n.toFixed(dec);
-function countUp(el: HTMLElement) {
-  if (reduced || el.dataset.counted) return;
-  el.dataset.counted = '1';
-  const original = el.textContent || '';
-  const parts = [...original.matchAll(/\d[\d,]*(?:\.\d+)?/g)];
-  if (!parts.length) return;
-  const nums = parts.map((m) => ({ v: parseFloat(m[0].replace(/,/g, '')), dec: (m[0].split('.')[1] || '').length, grouped: m[0].includes(',') }));
-  const t0 = performance.now(), dur = 1100;
-  const tick = (now: number) => {
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    let i = 0;
-    el.textContent = original.replace(/\d[\d,]*(?:\.\d+)?/g, () => { const n = nums[i++]; return fmt(n.v * e, n.dec, n.grouped); });
-    if (k < 1) requestAnimationFrame(tick); else el.textContent = original;
-  };
-  requestAnimationFrame(tick);
-}
-
+// ---------- chart bars grow when they come into view ----------
+const charts = [...document.querySelectorAll<HTMLElement>('.chart-card')];
 const io = new IntersectionObserver((entries) => {
   for (const en of entries) {
     if (!en.isIntersecting) continue;
-    const el = en.target as HTMLElement;
-    el.classList.add('in');
-    el.querySelectorAll<HTMLElement>(countSel).forEach(countUp);
-    if (el.matches(countSel)) countUp(el);
-    io.unobserve(el);
+    en.target.classList.add('in');
+    io.unobserve(en.target);
   }
-}, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
-revealEls.forEach((el) => io.observe(el));
-
-// ---------- scroll progress bar ----------
-const bar = document.querySelector<HTMLElement>('.progress');
-if (bar) {
-  const upd = () => {
-    const h = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.transform = `scaleX(${h > 0 ? window.scrollY / h : 0})`;
-  };
-  window.addEventListener('scroll', upd, { passive: true });
-  upd();
-}
+}, { threshold: 0.3 });
+charts.forEach((el) => io.observe(el));

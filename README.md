@@ -6,8 +6,10 @@ Team website for OCCA (Occupancy-Controlled Cooling Automation), Conrad Challeng
 
 - [Astro](https://astro.build) 7, static output. The page ships as plain HTML and CSS, plus a few lines of JavaScript for the phone menu.
 - Charts are SVG drawn at build time (`src/components/EnergyChart.astro`, `SavingsChart.astro`). No chart library, so they work without JavaScript.
-- A 3D model of OCCA v2, drawn with [three.js](https://threejs.org) (`src/scripts/`). It is built in code from the device photo: `occa-model.ts` is the model, `hero3d.ts` the hero scene, `tour3d.ts` the scroll-driven "How it works" tour, `boot.ts` loads them after first paint and runs the scroll-in animations. With no WebGL or no JavaScript the page shows the photo instead. Motion is reduced for people who ask their system for less motion.
-- Fonts are self-hosted from npm (Michroma for display, Inter for text), with no Google Fonts call at runtime.
+- A 3D model of OCCA v2, drawn with [three.js](https://threejs.org) (`src/scripts/`). The case is built in code from the device photo: `occa-model.ts` is the model, `hero3d.ts` the hero scene, `tour3d.ts` the scroll-driven "How it works" tour, `boot.ts` loads them after first paint. With no WebGL or no JavaScript the page shows the photo instead. Motion is reduced for people who ask their system for less motion.
+- The exploded "Inside" view uses real part models (`parts.ts`, `public/models/parts.glb`, 141 KB): the BC547 (KiCad TO-92_Inline), DHT11, SSD1306 OLED module, 5 mm LEDs and the Pi's connectors (micro USB, microSD, camera FPC, 2x20 header) come from the [KiCad 3D library](https://gitlab.com/kicad/libraries/kicad-packages3D) (CC BY-SA 4.0, credited in the footer). KiCad has no Raspberry Pi Zero 2 W, so the board is drawn to the official 65 x 30 mm drawing with those connectors placed on it. The STEP files were converted with occt-import-js and gltf-transform (meshopt compressed).
+- One typeface, Archivo (variable width), self-hosted from npm with no Google Fonts call at runtime.
+- Design direction and tokens: `docs/brand.md`. Product facts the design rests on: `PRODUCT.md`.
 - `noindex` meta tag and `robots.txt` keep it out of search engines, as the Conrad guide allows.
 
 ## Layout
@@ -15,7 +17,7 @@ Team website for OCCA (Occupancy-Controlled Cooling Automation), Conrad Challeng
 ```
 src/data/content.ts      every number on the site, with its source
 src/pages/index.astro    the one-page site, section by section
-src/layouts/Base.astro   head, top strip, navigation
+src/layouts/Base.astro   head and navigation
 src/components/          logo, charts, image slot, placeholder tag
 src/styles/global.css    all styles
 public/images/           photos go here (see below)
@@ -51,5 +53,6 @@ Crop the phone status bar and the IP address bar off the live-view screenshots f
 
 Not deployed yet. Nothing goes public until Armaan approves. Free options, in order of preference:
 
-1. **Cloudflare Pages or Netlify (free plan)**: works with a private repo. Build command `npm run build`, output `dist`.
-2. **GitHub Pages**: free only if the repo is public. Set `BASE_PATH=/occa-website` (the repo name) and `SITE_URL` when building.
+1. **Cloudflare Pages (free plan)**: works with a private GitHub repo. 500 builds a month, up to 20,000 files, custom domains included. Build command `npm run build`, output `dist`. Best fit.
+2. **Netlify (free plan)**: also works with a private repo, but it is now credit-based: 300 credits a month, and each production deploy uses 15 (about 20 deploys a month), with bandwidth also using credits. Fine for this site, with less headroom.
+3. **GitHub Pages**: free only if the repo is public. Set `BASE_PATH=/occa-website` (the repo name) and `SITE_URL` when building.

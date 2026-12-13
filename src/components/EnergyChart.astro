@@ -7,29 +7,29 @@ const MAX = 5;
 const W = 384, left = 116, right = 66, barH = 34, gap = 22, top = 8;
 const plotW = W - left - right;
 const x = (v: number) => (v / MAX) * plotW;
+const id = label.replace(/\W+/g, '-').toLowerCase();
 const rows = [
-  { name: estimated ? 'Without OCCA' : 'Without OCCA', sub: estimated ? 'estimated' : 'measured', v: without, fill: estimated ? 'url(#hatch)' : 'var(--without)', stroke: 'var(--without)' },
-  { name: 'With OCCA', sub: 'measured', v: withOcca, fill: 'var(--with)', stroke: 'var(--with)' },
+  { name: 'Without OCCA', sub: estimated ? 'estimated' : 'measured', v: without, fill: estimated ? `url(#hatch-${id})` : 'var(--amber)', stroke: 'var(--amber)' },
+  { name: 'With OCCA', sub: 'measured', v: withOcca, fill: 'var(--green)', stroke: 'var(--green)' },
 ];
 const H = top + rows.length * (barH + gap) + 26;
 const ticks = [0, 1, 2, 3, 4, 5];
-const id = label.replace(/\W+/g, '-').toLowerCase();
-const r = 4; // rounded data-end, anchored square at the baseline
+const r = 3; // rounded data-end, square at the baseline
 const barPath = (w: number, y: number) =>
   `M${left},${y} H${left + w - r} Q${left + w},${y} ${left + w},${y + r} V${y + barH - r} Q${left + w},${y + barH} ${left + w - r},${y + barH} H${left} Z`;
 ---
 <svg class="bars" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-t`} preserveAspectRatio="xMinYMin meet">
   <title id={`${id}-t`}>{label}: {without} kWh without OCCA{estimated ? ' (estimated)' : ''}, {withOcca} kWh with OCCA</title>
   <defs>
-    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="6" height="6" fill="rgba(217,130,42,0.18)" />
-      <line x1="0" y1="0" x2="0" y2="6" stroke="#d9822a" stroke-width="2.5" />
+    <pattern id={`hatch-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#f7e3cf" />
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#d2761a" stroke-width="2.5" />
     </pattern>
   </defs>
   {ticks.map((t) => (
     <g>
-      <line x1={left + x(t)} x2={left + x(t)} y1={top - 4} y2={H - 22} stroke="rgba(141,178,230,0.14)" stroke-width="1" />
-      <text x={left + x(t)} y={H - 6} fill="#9aa8bf" font-size="12" text-anchor="middle">{t}{t === 5 ? ' kWh' : ''}</text>
+      <line x1={left + x(t)} x2={left + x(t)} y1={top - 4} y2={H - 22} stroke={t === 0 ? '#11231a' : '#d9e0da'} stroke-width="1" />
+      <text x={left + x(t)} y={H - 6} fill="#4a5b52" font-size="12" text-anchor="middle">{t}{t === 5 ? ' kWh' : ''}</text>
     </g>
   ))}
   {rows.map((row, i) => {
@@ -37,10 +37,10 @@ const barPath = (w: number, y: number) =>
     return (
       <g class="bar">
         <title>{row.name} ({row.sub}): {row.v} kWh</title>
-        <text x={left - 12} y={y + barH / 2 - 2} fill="#e8eef6" font-size="14" font-weight="600" text-anchor="end">{row.name}</text>
-        <text x={left - 12} y={y + barH / 2 + 15} fill="#9aa8bf" font-size="12" text-anchor="end">{row.sub}</text>
+        <text x={left - 12} y={y + barH / 2 - 2} fill="#11231a" font-size="14" font-weight="600" text-anchor="end">{row.name}</text>
+        <text x={left - 12} y={y + barH / 2 + 15} fill="#4a5b52" font-size="12" text-anchor="end">{row.sub}</text>
         <path d={barPath(x(row.v), y)} fill={row.fill} stroke={row.stroke} stroke-width={row.sub === 'estimated' ? 1.5 : 0} />
-        <text x={left + x(row.v) + 8} y={y + barH / 2 + 5} fill="#e8eef6" font-size="14" font-weight="600">{row.v} kWh</text>
+        <text class="val" x={left + x(row.v) + 8} y={y + barH / 2 + 5} fill="#11231a" font-size="14" font-weight="600">{row.v} kWh</text>
       </g>
     );
   })}

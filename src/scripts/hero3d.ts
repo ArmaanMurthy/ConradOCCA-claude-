@@ -11,7 +11,7 @@ export function mountHero(canvas: HTMLCanvasElement, hero: HTMLElement, reduced:
   const rig = new THREE.Group();
   rig.add(occa.group);
   scene.add(rig);
-  occa.group.scale.setScalar(0.8);
+  occa.group.scale.setScalar(0.9);
   const pulses = new IrPulses(scene);
 
   let state = 0; // 0 empty, 1 occupied
@@ -51,8 +51,8 @@ export function mountHero(canvas: HTMLCanvasElement, hero: HTMLElement, reduced:
     const idle = reduced ? 0 : Math.sin(t * 0.6) * 0.22;
     rig.rotation.y = -0.45 + idle + pointer.x * 0.25 + sp * 1.6;
     rig.rotation.x = 0.12 + pointer.y * 0.12 - sp * 0.3;
-    camera.position.z = camera.aspect < 1.2 ? 5.4 : 7;
-    rig.position.y = (camera.aspect < 1.2 ? 0 : 0.5) + (reduced ? 0 : Math.sin(t * 1.1) * 0.05) + sp * 0.9;
+    camera.position.z = canvas.clientWidth < 600 ? 5.0 : 6.6;
+    rig.position.y = (reduced ? 0 : Math.sin(t * 1.1) * 0.05) + sp * 0.6;
     pulses.update();
     renderer.render(scene, camera);
   }

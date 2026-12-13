@@ -1,9 +1,12 @@
 // Procedural 3D model of OCCA version 2, built from the team's photo of the device.
 // Units: the case is 2.0 wide, 1.0 tall, 0.9 deep. Front face points along +z.
-// Outer shape and front features follow the photo. The internal layout of the
-// exploded view is simplified (we have no CAD of the inside), and the site says so.
+// Outer shape and front features follow the photo. The exploded view uses real
+// part models (see parts.ts); where they sit inside the case is approximate, and
+// the site says so.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildPiZero2W, buildIrBoard, buildCamera, place, type Parts } from './parts';
 
 export const W = 2.0, H = 1.0, D = 0.9;
 const FRONT = D / 2;
@@ -24,6 +27,8 @@ export interface OccaModel {
   /** 0..1 highlight on camera lens / DHT11 */
   setHighlight(part: 'camera' | 'dht' | 'none', t: number): void;
   anchors: Record<string, THREE.Object3D>;
+  /** add the real part models once parts.glb has loaded */
+  attachParts(parts: Parts): void;
   irOrigin: THREE.Object3D;
   lensOrigin: THREE.Object3D;
   dispose(): void;
@@ -108,7 +113,7 @@ export function buildOcca(): OccaModel {
 
   // wireframe ghost of the body, shown as the shell opens (as on Aphelion)
   const edges = track(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D, 6, 3, 3), 1));
-  const wireMat = track(new THREE.LineBasicMaterial({ color: 0x6fe0f0, transparent: true, opacity: 0 }));
+  const wireMat = track(new THREE.LineBasicMaterial({ color: 0x0e7a4f, transparent: true, opacity: 0 }));
   const wire = new THREE.LineSegments(edges, wireMat);
   group.add(wire);
 
@@ -129,7 +134,7 @@ export function buildOcca(): OccaModel {
   boss.rotation.x = Math.PI / 2; boss.position.z = 0.005;
   const barrel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.075, 0.08, 0.07, 40)), steel);
   barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.035;
-  const lensMat = track(new THREE.MeshPhysicalMaterial({ color: 0x14080a, roughness: 0.05, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0x6fe0f0, emissiveIntensity: 0 }));
+  const lensMat = track(new THREE.MeshPhysicalMaterial({ color: 0x14080a, roughness: 0.05, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0x2fbf7f, emissiveIntensity: 0 }));
   const lens = new THREE.Mesh(track(new THREE.SphereGeometry(0.06, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), lensMat);
   lens.rotation.x = Math.PI / 2; lens.position.z = 0.068;
   const lensOrigin = new THREE.Object3D(); lensOrigin.position.z = 0.1;
@@ -150,16 +155,18 @@ export function buildOcca(): OccaModel {
   // ---- screws (button head with hex socket) and the empty screw hole
   const screwGeo = track(new THREE.SphereGeometry(0.06, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.6));
   const hexGeo = track(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6));
+  const fixings = new THREE.Group(); // screws and the empty hole: hidden once the case opens
+  shell.add(fixings);
   for (const [u, v] of [[0.068, 0.15], [0.925, 0.895]] as const) {
     const s = new THREE.Mesh(screwGeo, steel);
     s.rotation.x = Math.PI / 2; s.position.set(fx(u), fy(v), PZ - 0.01);
     const hex = new THREE.Mesh(hexGeo, darkHole);
     hex.rotation.x = Math.PI / 2; hex.position.set(fx(u), fy(v), PZ + 0.025);
-    shell.add(s, hex);
+    fixings.add(s, hex);
   }
   const hole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 24)), darkHole);
   hole.rotation.x = Math.PI / 2; hole.position.set(fx(0.94), fy(0.19), PZ - 0.003);
-  shell.add(hole);
+  fixings.add(hole);
 
   // ---- two IR LEDs at the bottom edge, tilted slightly down
   const irMat = track(new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, roughness: 0.08, metalness: 0, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1, emissive: 0xff3b6b, emissiveIntensity: 0 }));
@@ -201,69 +208,76 @@ export function buildOcca(): OccaModel {
   cableGroup.add(cable, plug);
   group.add(cableGroup);
 
-  // ================= internals (simplified) =================
-  const pcbGreen = track(new THREE.MeshStandardMaterial({ color: 0x1f6b3a, roughness: 0.6, metalness: 0.1, transparent: true }));
-  const chipMat = track(new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.4, transparent: true }));
-  const goldMat = track(new THREE.MeshStandardMaterial({ color: 0xd4a640, roughness: 0.3, metalness: 1, transparent: true }));
+  // ================= internals: real part models, attached once loaded =================
   const anchors: Record<string, THREE.Object3D> = {};
-  const anchor = (name: string, parent: THREE.Object3D, y: number) => {
-    const a = new THREE.Object3D(); a.position.y = y; parent.add(a); anchors[name] = a;
+  const anchor = (name: string, parent: THREE.Object3D, x: number, y: number, z = 0) => {
+    const a = new THREE.Object3D(); a.position.set(x, y, z); parent.add(a); anchors[name] = a;
   };
-
-  // Raspberry Pi Zero 2 W: 65 x 30 mm board (scaled to fit the case)
-  const pi = new THREE.Group();
-  const board = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 0.55, 0.03)), pcbGreen);
-  const soc = new THREE.Mesh(track(new THREE.BoxGeometry(0.26, 0.26, 0.04)), chipMat);
-  soc.position.set(-0.1, 0.0, 0.03);
-  const header = new THREE.Group();
-  const pinGeo = track(new THREE.BoxGeometry(0.022, 0.022, 0.08));
-  for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) {
-    const p = new THREE.Mesh(pinGeo, goldMat); p.position.set(-0.53 + i * 0.054 + 0.03, 0.2 - j * 0.054, 0.05); header.add(p);
-  }
-  pi.add(board, soc, header);
-  anchor('Raspberry Pi Zero 2 W', pi, 0.4);
-  internals.add(pi);
-
-  // camera module
-  const cam = new THREE.Group();
-  cam.add(new THREE.Mesh(track(new THREE.BoxGeometry(0.42, 0.42, 0.03)), pcbGreen));
-  const camLens = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.1, 0.14, 28)), chipMat);
-  camLens.rotation.x = Math.PI / 2; camLens.position.z = 0.08; cam.add(camLens);
-  anchor('Wide-angle camera', cam, 0.32);
-  internals.add(cam);
-
-  // OLED module
-  const oled = new THREE.Group();
-  oled.add(new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.48, 0.03)), track(new THREE.MeshStandardMaterial({ color: 0x163e78, roughness: 0.5, transparent: true }))));
-  const oledScreen = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.32)), screenMat);
-  oledScreen.position.z = 0.02; oled.add(oledScreen);
-  anchor('OLED display', oled, 0.34);
-  internals.add(oled);
-
-  // IR driver: 2 LEDs + BC547 transistor on a small board
-  const ir = new THREE.Group();
-  ir.add(new THREE.Mesh(track(new THREE.BoxGeometry(0.4, 0.2, 0.025)), pcbGreen));
-  const to92 = new THREE.Mesh(track(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 16, 1, false, 0, Math.PI)), chipMat);
-  to92.rotation.x = Math.PI / 2; to92.position.set(-0.1, 0, 0.06); ir.add(to92);
-  for (const x of [0.05, 0.14]) {
-    const l = new THREE.Mesh(track(new THREE.SphereGeometry(0.035, 16, 10)), irMat); l.position.set(x, 0, 0.05); ir.add(l);
-  }
-  anchor('2 IR LEDs + BC547 driver', ir, -0.2);
-  internals.add(ir);
-
-  // DHT11 label rides on the real sensor on top
-  anchor('DHT11 temp. + humidity', dht, 0.12);
+  const MM = 0.018; // scene units per millimetre
+  const pi = new THREE.Group(), cam = new THREE.Group(), oled = new THREE.Group(), ir = new THREE.Group();
+  for (const part of [pi, cam, oled, ir]) { part.scale.setScalar(MM); internals.add(part); }
+  cam.add(buildCamera());
+  anchor('Raspberry Pi Zero 2 W', pi, 0, 24);
+  anchor('Wide-angle camera', cam, 0, 17);
+  anchor('OLED display', oled, 0, 23);
+  anchor('BC547 + 2 IR LEDs', ir, 0, 14);
+  anchor('DHT11 temp. + humidity', dht, 0, 0.12);
 
   // resting (closed) and exploded positions for internals
   const internalsLayout: [THREE.Object3D, THREE.Vector3, THREE.Vector3][] = [
-    [pi, new THREE.Vector3(0.1, 0, -0.05), new THREE.Vector3(0.0, 0.05, -0.55)],
-    [cam, new THREE.Vector3(fx(0.165), fy(0.42), FRONT - 0.12), new THREE.Vector3(-1.45, 0.15, 0.55)],
-    [oled, new THREE.Vector3(fx(0.75), fy(0.505), FRONT - 0.06), new THREE.Vector3(1.45, 0.25, 0.65)],
-    [ir, new THREE.Vector3(fx(0.742), fy(0.85), FRONT - 0.1), new THREE.Vector3(1.0, -0.95, 0.6)],
+    [pi, new THREE.Vector3(0.1, 0, -0.05), new THREE.Vector3(0.0, 0.08, -0.55)],
+    [cam, new THREE.Vector3(fx(0.165), fy(0.42), FRONT - 0.12), new THREE.Vector3(-0.75, -0.9, 0.6)],
+    [oled, new THREE.Vector3(fx(0.75), fy(0.505), FRONT - 0.06), new THREE.Vector3(1.4, 0.3, 0.65)],
+    [ir, new THREE.Vector3(fx(0.742), fy(0.85), FRONT - 0.1), new THREE.Vector3(0.95, -0.85, 0.6)],
   ];
+  const internalMats = new Set<THREE.Material>();
+  const collectMats = () => internals.traverse((o) => {
+    const m = (o as THREE.Mesh).material;
+    if (!m) return;
+    for (const mm of Array.isArray(m) ? m : [m]) { mm.transparent = true; internalMats.add(mm); }
+  });
+  collectMats();
+
+  let dhtReal: THREE.MeshStandardMaterial | null = null;
+  function attachParts(parts: Parts) {
+    // Pi, centred on its group
+    const board = buildPiZero2W(parts);
+    board.position.set(-32.5, -15, 0);
+    pi.add(board);
+    // OLED module, centred, with the live display drawn on its glass
+    const om = parts.oled.clone(true);
+    const holder = new THREE.Group(); holder.add(om); holder.updateMatrixWorld(true);
+    const all = new THREE.Box3().setFromObject(holder);
+    const glass = new THREE.Box3();
+    holder.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && (m.material as THREE.MeshStandardMaterial).color.getHex() === 0x1a1b1d) glass.expandByObject(m);
+    });
+    const ctr = all.getCenter(new THREE.Vector3());
+    om.position.set(-ctr.x, -ctr.y, 0);
+    if (!glass.isEmpty()) {
+      const gs = glass.getSize(new THREE.Vector3()), gc = glass.getCenter(new THREE.Vector3());
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(gs.x * 0.92, gs.y * 0.8), screenMat);
+      face.position.set(gc.x - ctr.x, gc.y - ctr.y, glass.max.z + 0.05);
+      oled.add(face);
+    }
+    oled.add(om);
+    // IR driver board, centred
+    const irb = buildIrBoard(parts, irMat);
+    irb.position.set(-15, -7, 0);
+    ir.add(irb);
+    // real DHT11 replaces the stand-in on top of the case
+    const d = place(parts, 'dht11', 0, 0, 0, Math.PI / 2);
+    d.scale.setScalar(MM);
+    d.position.set(0, 0.0, -0.13);
+    dht.add(d);
+    dhtMat.visible = false;
+    d.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (m && m.userData.blue) dhtReal = m; });
+    collectMats();
+  }
+
   internals.visible = false;
 
-  const internalMats = [pcbGreen, chipMat, goldMat];
   const lerpV = new THREE.Vector3();
 
   return {
@@ -271,6 +285,7 @@ export function buildOcca(): OccaModel {
     anchors,
     irOrigin,
     lensOrigin,
+    attachParts,
     setDisplay: (lines) => disp.draw(lines),
     setExplode(t) {
       const e = THREE.MathUtils.smoothstep(t, 0, 1);
@@ -281,7 +296,7 @@ export function buildOcca(): OccaModel {
       irGroup.position.z = e * 1.1;
       dht.position.y = H / 2 + 0.02 + e * 0.75;
       const shellOpacity = 1 - THREE.MathUtils.smoothstep(t, 0.15, 0.7) * 0.92;
-      black.opacity = shellOpacity; blackPlate.opacity = shellOpacity;
+      black.opacity = shellOpacity; blackPlate.opacity = 1 - THREE.MathUtils.smoothstep(t, 0.15, 0.6);
       black.depthWrite = blackPlate.depthWrite = shellOpacity > 0.95;
       wireMat.opacity = THREE.MathUtils.smoothstep(t, 0.1, 0.6) * 0.55;
       body.visible = shellOpacity > 0.04;
@@ -289,14 +304,19 @@ export function buildOcca(): OccaModel {
       // the OLED, lens and IR LEDs belong to the modules inside; hide their shell copies
       const solo = t < 0.3;
       screen.visible = bezel.visible = barrel.visible = lens.visible = irGroup.visible = solo;
+      fixings.visible = t < 0.15;
+      camGroup.visible = t < 0.4;
       internals.visible = t > 0.05;
-      for (const m of internalMats) m.opacity = THREE.MathUtils.smoothstep(t, 0.05, 0.4);
+      const io = THREE.MathUtils.smoothstep(t, 0.05, 0.4);
+      for (const m of internalMats) { m.opacity = io; m.depthWrite = io > 0.95; }
       for (const [obj, rest, out] of internalsLayout) obj.position.copy(lerpV.copy(rest).lerp(out, e));
+      ir.scale.setScalar(MM * (1 + e * 0.5)); // the IR board is small: enlarge it as it comes out
     },
     setIr(t) { irMat.emissiveIntensity = t * 2.2; },
     setHighlight(part, t) {
       lensMat.emissiveIntensity = part === 'camera' ? t * 0.9 : 0;
       dhtMat.emissiveIntensity = part === 'dht' ? t * 0.8 : 0;
+      if (dhtReal) { dhtReal.emissive.setHex(0x3b9de6); dhtReal.emissiveIntensity = part === 'dht' ? t * 0.7 : 0; }
     },
     dispose() { disposables.forEach((d) => d.dispose()); },
   };
@@ -308,16 +328,20 @@ export function makeStage(canvas: HTMLCanvasElement) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  pmrem.dispose();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
   camera.position.set(0, 0.15, 7);
 
-  // studio lighting: soft key, cool rim in the brand colour, warm fill
-  scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x0a0f1a, 0.9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 4, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x6fe0f0, 3.0); rim.position.set(-4, 2, -3); scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xffd2a0, 0.5); fill.position.set(-3, -2, 4); scene.add(fill);
+  // daylight studio for a pale page: bright sky, soft key, neutral rim to lift the black case
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d3cb, 0.9));
+  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xe6f2ea, 2.2); rim.position.set(-4, 3, -3); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-3, -2, 4); scene.add(fill);
 
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;

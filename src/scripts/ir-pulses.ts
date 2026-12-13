@@ -14,7 +14,7 @@ export class IrPulses {
     // a pulse starts hidden until its born time, so no ring sits on the LED
     from.getWorldPosition(this.origin);
     for (let i = 0; i < 3; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xff5a7a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+      const mat = new THREE.MeshBasicMaterial({ color: 0xd9364f, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
       const mesh = new THREE.Mesh(this.geo, mat);
       mesh.position.copy(this.origin);
       mesh.userData.origin = this.origin.clone();

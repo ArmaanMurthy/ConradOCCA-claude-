@@ -3,6 +3,10 @@
 import * as THREE from 'three';
 import { buildOcca, makeStage, DISPLAY } from './occa-model';
 import { IrPulses } from './ir-pulses';
+import { loadParts } from './parts';
+
+const BASE = import.meta.env.BASE_URL;
+const PARTS_URL = BASE === '/' ? 'models/parts.glb' : BASE.replace(/\/?$/, '/') + 'models/parts.glb';
 
 const ease = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
 const clamp01 = (x: number) => THREE.MathUtils.clamp(x, 0, 1);
@@ -23,7 +27,7 @@ function person(mat: THREE.Material, frameMat: THREE.LineBasicMaterial) {
 
 function acUnit() {
   const g = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.45, transparent: true });
+  const white = new THREE.MeshStandardMaterial({ color: 0xf7f8f6, roughness: 0.45, transparent: true });
   const shell = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 0.55), white);
   const flap = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.24), new THREE.MeshStandardMaterial({ color: 0xd6dde5, roughness: 0.5, transparent: true }));
   flap.geometry.translate(0, 0, 0.12);
@@ -32,15 +36,16 @@ function acUnit() {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
   screen.position.set(0.85, 0.12, 0.28);
-  g.add(shell, flap, screen);
+  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), new THREE.LineBasicMaterial({ color: 0x11231a, transparent: true, opacity: 0.35 }));
+  g.add(shell, flap, screen, outline);
   const draw = (txt: string) => {
     const x = c.getContext('2d')!;
     x.clearRect(0, 0, 128, 64);
-    x.fillStyle = '#6fe0f0'; x.font = '600 40px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#0e7a4f'; x.font = '700 40px Archivo, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(txt, 64, 34); tex.needsUpdate = true;
   };
   draw('');
-  return { g, flap, draw, mats: [white, flap.material as THREE.MeshStandardMaterial, screen.material as THREE.MeshBasicMaterial] };
+  return { g, flap, draw, mats: [white, flap.material as THREE.MeshStandardMaterial, screen.material as THREE.MeshBasicMaterial], outlineMat: outline.material as THREE.LineBasicMaterial };
 }
 
 export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl: HTMLElement, steps: HTMLElement[], reduced: boolean) {
@@ -50,9 +55,10 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
   rig.add(occa.group);
   scene.add(rig);
   const pulses = new IrPulses(scene);
+  loadParts((window as unknown as { OCCA_PARTS_URL?: string }).OCCA_PARTS_URL ?? PARTS_URL).then((p) => occa.attachParts(p)).catch((e) => console.warn('Part models unavailable', e));
 
   // view cone from the lens, in the model's own space so it turns with it
-  const coneMat = new THREE.MeshBasicMaterial({ color: 0x6fe0f0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0x0e7a4f, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   const coneGeo = new THREE.ConeGeometry(1.15, 2.7, 48, 1, true);
   coneGeo.translate(0, -1.35, 0);
   const cone = new THREE.Mesh(coneGeo, coneMat);
@@ -63,8 +69,8 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
   const centroid = new THREE.Vector3();
 
   // three people in the room, in front of the camera
-  const pMat = new THREE.MeshStandardMaterial({ color: 0x8fa3c2, roughness: 0.8, transparent: true, opacity: 0 });
-  const frameMat = new THREE.LineBasicMaterial({ color: 0x6fe0f0, transparent: true, opacity: 0 });
+  const pMat = new THREE.MeshStandardMaterial({ color: 0x9aa79f, roughness: 0.8, transparent: true, opacity: 0 });
+  const frameMat = new THREE.LineBasicMaterial({ color: 0x0e7a4f, transparent: true, opacity: 0 });
   const people = [0, 1, 2].map(() => {
     const p = person(pMat.clone(), frameMat.clone());
     p.scale.setScalar(0.001);
@@ -125,8 +131,8 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
     rig.rotation.x = THREE.MathUtils.lerp(poses[i0].x, poses[i1].x, f);
     const countShift = Math.sin(clamp01((s - 0.7) / 1.6) * Math.PI);
     rig.position.x = aspect > 1.3 ? 0.9 - countShift * 0.5 : -countShift * 0.6;
-    rig.position.y = aspect < 0.9 ? 1.05 : 0;
-    rig.scale.setScalar(aspect < 0.9 ? 1 - seg(s, 3.95, 4.7) * 0.42 : 1);
+    rig.position.y = aspect < 0.9 ? 1.05 - seg(s, 3.95, 4.7) * 0.5 : 0;
+    rig.scale.setScalar(aspect < 0.9 ? 1 - seg(s, 3.95, 4.7) * 0.16 : 1);
 
     // where things go depends on how much room the screen gives
     const narrow = aspect < 0.9;
@@ -148,7 +154,7 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
 
     // 1: counting
     const count = seg(s, 0.8, 2.15);
-    coneMat.opacity = Math.sin(clamp01((s - 0.7) / 1.6) * Math.PI) * 0.12;
+    coneMat.opacity = Math.sin(clamp01((s - 0.7) / 1.6) * Math.PI) * 0.07;
     occa.setHighlight(s < 2.2 ? 'camera' : s < 3 ? 'dht' : 'none', s < 2.2 ? seg(s, 0.8, 1.2) * (1 - seg(s, 1.9, 2.2)) : seg(s, 2.0, 2.4) * (1 - seg(s, 2.8, 3.0)));
     let n = 0;
     people.forEach((pp, k) => {
@@ -167,6 +173,7 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
     // 3: send to the AC
     const send = seg(s, 2.7, 3.2) * (1 - seg(s, 3.9, 4.3));
     ac.mats.forEach((m) => (m.opacity = send));
+    ac.outlineMat.opacity = send * 0.35;
     ac.g.visible = send > 0.01;
     ac.flap.rotation.x = -seg(s, 3.1, 3.7) * 0.9;
     ac.draw(s > 3.2 ? '25°' : '');
@@ -188,12 +195,21 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
     occa.setExplode(ex);
     const showLabels = ex > 0.85;
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    for (const { el, obj } of labelEls) {
+    // place labels over their parts, then push apart any that overlap
+    const placed = labelEls.map(({ el, obj }) => {
       obj.getWorldPosition(v).project(camera);
-      const lx = THREE.MathUtils.clamp(((v.x + 1) / 2) * cw, el.offsetWidth / 2 + 6, cw - el.offsetWidth / 2 - 6);
-      el.style.transform = `translate(${lx}px, ${((1 - v.y) / 2) * ch}px) translate(-50%, -100%)`;
-      el.classList.toggle('on', showLabels);
-    }
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const x = THREE.MathUtils.clamp(((v.x + 1) / 2) * cw, w / 2 + 6, cw - w / 2 - 6);
+      return { el, x, y: ((1 - v.y) / 2) * ch, w, h };
+    }).sort((a, b) => a.y - b.y);
+    placed.forEach((a, i) => {
+      for (let j = 0; j < i; j++) {
+        const b = placed[j];
+        if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y - b.y < a.h + 4) a.y = b.y + a.h + 4;
+      }
+      a.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`;
+      a.el.classList.toggle('on', showLabels);
+    });
 
     pulses.update();
     renderer.render(scene, camera);

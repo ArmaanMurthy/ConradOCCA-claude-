@@ -14,7 +14,7 @@ export const tests = [
     withOcca: 3.04,
     saving: 36.4,
     baselineEstimated: false,
-    baselineNote: 'Measured. The AC ran at a fixed 23 °C over the same four-hour pattern of people arriving and leaving.',
+    baselineNote: 'Measured. The AC ran at a fixed 23\u00a0°C over the same four-hour pattern of people arriving and leaving.',
   },
   {
     id: 'test2',
