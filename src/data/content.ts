@@ -58,7 +58,6 @@ export const partsCost = { v1: 5753, v2: 3514, drop: 39 };
 export const sources = [
   { id: 'iea', text: 'International Energy Agency (IEA), 2023. Cooling share of India\'s electricity demand and peak growth to 2030.' },
   { id: 'iecc', text: 'IECC, 2025. Room AC stock in India: about 45 million in 2020, projected 72 million in 2025.' },
-  { id: 'icra', text: 'ICRA, 2025. Room AC sales in India: 11 to 13 million a year.' },
   { id: 'merc', text: 'Maharashtra Electricity Regulatory Commission (MERC), 2025. Commercial tariff of ₹8.68 per kWh.' },
   { id: 'cea', text: 'Central Electricity Authority (CEA), 2023. CO₂ baseline for the Indian grid.' },
   { id: 'imac', text: 'Manu et al., 2016. India Model for Adaptive Comfort (IMAC).' },

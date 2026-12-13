@@ -35,19 +35,64 @@ export interface OccaModel {
 }
 
 function layerLinesTexture() {
-  // 3D-print layer lines, used as a bump map
-  const c = document.createElement('canvas');
-  c.width = 4; c.height = 256;
-  const g = c.getContext('2d')!;
-  for (let y = 0; y < 256; y++) {
-    const s = 128 + Math.sin(y * 1.9) * 60 + (Math.random() - 0.5) * 30;
-    g.fillStyle = `rgb(${s},${s},${s})`;
-    g.fillRect(0, y, 4, 1);
+  // 3D-print layer lines as a normal map: each 0.2 mm layer is a slightly rounded
+  // ridge, with small random differences between layers, as on the printed case.
+  const rows = 1024, layers = 256, per = rows / layers;
+  const h = new Float32Array(rows);
+  let wobble = 0;
+  for (let L = 0; L < layers; L++) {
+    wobble = wobble * 0.7 + (Math.random() - 0.5) * 0.3;
+    for (let k = 0; k < per; k++) h[L * per + k] = Math.sin(((k + 0.5) / per) * Math.PI) * (1 + wobble);
   }
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = rows;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(4, rows);
+  for (let y = 0; y < rows; y++) {
+    const dy = (h[(y + 1) % rows] - h[(y - 1 + rows) % rows]) * 0.9;
+    const n = new THREE.Vector3(0, -dy, 1).normalize();
+    for (let x = 0; x < 4; x++) {
+      const i = (y * 4 + x) * 4;
+      img.data[i] = 128; img.data[i + 1] = (n.y * 0.5 + 0.5) * 255; img.data[i + 2] = (n.z * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1, 3);
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 8;
   return t;
+}
+
+/** Soft round shadow for under the model: a radial gradient on a plane. */
+export function contactShadow(w: number, d: number, opacity = 0.35) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(17,35,26,1)'); gr.addColorStop(0.45, 'rgba(17,35,26,0.45)'); gr.addColorStop(1, 'rgba(17,35,26,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/** A closed outline with every corner rounded by r (points in scene units). */
+function roundedShape(pts: THREE.Vector2[], r: number) {
+  const s = new THREE.Shape();
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+    const a = p0.clone().sub(p1), b = p2.clone().sub(p1);
+    const ra = Math.min(r, a.length() / 2), rb = Math.min(r, b.length() / 2);
+    const start = p1.clone().add(a.normalize().multiplyScalar(ra));
+    const end = p1.clone().add(b.normalize().multiplyScalar(rb));
+    if (i === 0) s.moveTo(start.x, start.y); else s.lineTo(start.x, start.y);
+    s.quadraticCurveTo(p1.x, p1.y, end.x, end.y);
+  }
+  s.closePath();
+  return s;
 }
 
 function makeDisplayCanvas() {
@@ -84,8 +129,8 @@ function dhtTexture() {
 }
 
 function plateGeometry(pts: [number, number][], depth: number) {
-  const s = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(fx(u), fy(v))));
-  const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.018, bevelSegments: 3, curveSegments: 4 });
+  const s = roundedShape(pts.map(([u, v]) => new THREE.Vector2(fx(u), fy(v))), 0.07);
+  const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.016, bevelThickness: 0.016, bevelSegments: 5, curveSegments: 10 });
   // planar UVs so the layer lines run horizontally
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / W, pos.getY(i) / H);
@@ -101,13 +146,14 @@ export function buildOcca(): OccaModel {
   const track = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x);
 
   const bump = track(layerLinesTexture());
-  const black = track(new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.72, metalness: 0.05, bumpMap: bump, bumpScale: 0.6, transparent: true }));
-  const blackPlate = track(new THREE.MeshStandardMaterial({ color: 0x1c1d21, roughness: 0.62, metalness: 0.05, bumpMap: bump, bumpScale: 0.5, transparent: true }));
-  const steel = track(new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.35, metalness: 0.9 }));
+  // black PLA: a soft sheen that catches the light along each layer
+  const black = track(new THREE.MeshPhysicalMaterial({ color: 0x0b0c0d, roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.55, normalMap: bump, normalScale: new THREE.Vector2(0.5, 0.5), transparent: true }));
+  const blackPlate = track(new THREE.MeshPhysicalMaterial({ color: 0x0e0f11, roughness: 0.46, metalness: 0, clearcoat: 0.2, clearcoatRoughness: 0.5, normalMap: bump, normalScale: new THREE.Vector2(0.55, 0.55), transparent: true }));
+  const steel = track(new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.3, metalness: 0.85 }));
   const darkHole = track(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 1 }));
 
   // ---- case body
-  const bodyGeo = track(new RoundedBoxGeometry(W, H, D, 4, 0.08));
+  const bodyGeo = track(new RoundedBoxGeometry(W, H, D, 7, 0.09));
   const body = new THREE.Mesh(bodyGeo, black);
   shell.add(body);
 
@@ -129,13 +175,14 @@ export function buildOcca(): OccaModel {
   // ---- camera: recessed ring, boss and lens
   const camGroup = new THREE.Group();
   camGroup.position.set(fx(0.165), fy(0.42), PZ);
-  const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.15, 0.018, 12, 48)), blackPlate);
-  const boss = new THREE.Mesh(track(new THREE.CylinderGeometry(0.115, 0.125, 0.05, 40)), black);
+  const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.15, 0.02, 16, 72)), blackPlate);
+  const boss = new THREE.Mesh(track(new THREE.CylinderGeometry(0.112, 0.125, 0.05, 64)), black);
   boss.rotation.x = Math.PI / 2; boss.position.z = 0.005;
-  const barrel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.075, 0.08, 0.07, 40)), steel);
+  const barrel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.075, 0.08, 0.07, 64)), steel);
   barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.035;
   const lensMat = track(new THREE.MeshPhysicalMaterial({ color: 0x14080a, roughness: 0.05, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0x2fbf7f, emissiveIntensity: 0 }));
-  const lens = new THREE.Mesh(track(new THREE.SphereGeometry(0.06, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), lensMat);
+  const lens = new THREE.Mesh(track(new THREE.SphereGeometry(0.06, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2)), lensMat);
+  lens.scale.y = 0.6;
   lens.rotation.x = Math.PI / 2; lens.position.z = 0.068;
   const lensOrigin = new THREE.Object3D(); lensOrigin.position.z = 0.1;
   camGroup.add(ring, boss, barrel, lens, lensOrigin);
@@ -145,15 +192,23 @@ export function buildOcca(): OccaModel {
   const disp = makeDisplayCanvas();
   track(disp.tex);
   const dW = 0.28 * W, dH = 0.35 * H;
-  const bezel = new THREE.Mesh(track(new THREE.BoxGeometry(dW + 0.04, dH + 0.04, 0.02)), track(new THREE.MeshStandardMaterial({ color: 0x0d2a4a, roughness: 0.4, emissive: 0x0a3a7a, emissiveIntensity: 0.35 })));
-  bezel.position.set(fx(0.75), fy(0.505), PZ - 0.004);
+  const bezel = new THREE.Group();
+  const frame = new THREE.Mesh(track(new RoundedBoxGeometry(dW + 0.05, dH + 0.07, 0.02, 3, 0.008)), track(new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.9 })));
+  const board = new THREE.Mesh(track(new THREE.PlaneGeometry(dW * 0.86, 0.035)), track(new THREE.MeshStandardMaterial({ color: 0x1d4f9a, roughness: 0.5, emissive: 0x1d4f9a, emissiveIntensity: 0.1 })));
+  board.position.set(0, -dH / 2 - 0.012, 0.0105);
+  bezel.add(frame, board);
+  bezel.position.set(fx(0.75), fy(0.505) - 0.01, PZ - 0.004);
   const screenMat = track(new THREE.MeshBasicMaterial({ map: disp.tex, toneMapped: false }));
-  const screen = new THREE.Mesh(track(new THREE.PlaneGeometry(dW, dH)), screenMat);
+  const screen = new THREE.Group();
+  const pixels = new THREE.Mesh(track(new THREE.PlaneGeometry(dW, dH)), screenMat);
+  const glassCover = new THREE.Mesh(track(new THREE.PlaneGeometry(dW + 0.02, dH + 0.02)), track(new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.18, depthWrite: false })));
+  glassCover.position.z = 0.003;
+  screen.add(pixels, glassCover);
   screen.position.set(fx(0.75), fy(0.505), PZ + 0.008);
   shell.add(bezel, screen);
 
   // ---- screws (button head with hex socket) and the empty screw hole
-  const screwGeo = track(new THREE.SphereGeometry(0.06, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.6));
+  const screwGeo = track(new THREE.SphereGeometry(0.06, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2.6));
   const hexGeo = track(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6));
   const fixings = new THREE.Group(); // screws and the empty hole: hidden once the case opens
   shell.add(fixings);
@@ -169,20 +224,23 @@ export function buildOcca(): OccaModel {
   fixings.add(hole);
 
   // ---- two IR LEDs at the bottom edge, tilted slightly down
-  const irMat = track(new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, roughness: 0.08, metalness: 0, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1, emissive: 0xff3b6b, emissiveIntensity: 0 }));
+  const irMat = track(new THREE.MeshPhysicalMaterial({ color: 0xdde9f2, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.78, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.5, emissive: 0xff3b6b, emissiveIntensity: 0 }));
   const irGroup = new THREE.Group();
   const irOrigin = new THREE.Object3D();
   for (const u of [0.69, 0.795]) {
     const led = new THREE.Group();
-    const stem = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 20)), irMat);
-    const dome = new THREE.Mesh(track(new THREE.SphereGeometry(0.035, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), irMat);
+    const flange = new THREE.Mesh(track(new THREE.CylinderGeometry(0.041, 0.041, 0.012, 32)), irMat);
+    flange.position.y = -0.02;
+    const stem = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 32)), irMat);
+    const dome = new THREE.Mesh(track(new THREE.SphereGeometry(0.035, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), irMat);
     dome.position.y = 0.025;
-    led.add(stem, dome);
+    led.add(flange, stem, dome);
     led.rotation.x = Math.PI / 2 - 0.35;
     led.position.set(fx(u), fy(0.93), PZ + 0.02);
     irGroup.add(led);
   }
   irOrigin.position.set(fx(0.742), fy(0.93), PZ + 0.08);
+  irOrigin.rotation.x = -0.35; // the LEDs point slightly down; +z of irOrigin is their beam
   irGroup.add(irOrigin);
   shell.add(irGroup);
 
@@ -201,8 +259,8 @@ export function buildOcca(): OccaModel {
     new THREE.Vector3(cx - 0.25, -H / 2 - 2.0, 0.2),
     new THREE.Vector3(cx - 0.5, -H / 2 - 3.2, 0.0),
   ]);
-  const cable = new THREE.Mesh(track(new THREE.TubeGeometry(curve, 64, 0.03, 10)), track(new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.6 })));
-  const plug = new THREE.Mesh(track(new THREE.BoxGeometry(0.09, 0.14, 0.07)), track(new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5 })));
+  const cable = new THREE.Mesh(track(new THREE.TubeGeometry(curve, 96, 0.03, 16)), track(new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.6 })));
+  const plug = new THREE.Mesh(track(new RoundedBoxGeometry(0.09, 0.14, 0.07, 3, 0.02)), track(new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.5 })));
   plug.position.set(cx, -H / 2 - 0.06, 0.25);
   const cableGroup = new THREE.Group();
   cableGroup.add(cable, plug);
@@ -238,7 +296,7 @@ export function buildOcca(): OccaModel {
   });
   collectMats();
 
-  let dhtReal: THREE.MeshStandardMaterial | null = null;
+  let dhtReal: THREE.MeshStandardMaterial | undefined;
   function attachParts(parts: Parts) {
     // Pi, centred on its group
     const board = buildPiZero2W(parts);
@@ -272,7 +330,15 @@ export function buildOcca(): OccaModel {
     d.position.set(0, 0.0, -0.13);
     dht.add(d);
     dhtMat.visible = false;
-    d.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (m && m.userData.blue) dhtReal = m; });
+    // the DHT11's housing is a lighter blue than the OLED board it shares a material with
+    d.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const m = mesh.material as THREE.MeshStandardMaterial;
+      if (!mesh.isMesh || !m.userData.blue) return;
+      dhtReal ??= Object.assign(m.clone(), { userData: { blue: true } });
+      dhtReal.color.setHex(0x4a9fe0);
+      mesh.material = dhtReal;
+    });
     collectMats();
   }
 
@@ -332,16 +398,17 @@ export function makeStage(canvas: HTMLCanvasElement) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.65;
   pmrem.dispose();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
   camera.position.set(0, 0.15, 7);
 
   // daylight studio for a pale page: bright sky, soft key, neutral rim to lift the black case
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d3cb, 0.9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 4, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xe6f2ea, 2.2); rim.position.set(-4, 3, -3); scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-3, -2, 4); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d3cb, 0.55));
+  const key = new THREE.DirectionalLight(0xfff8ee, 2.6); key.position.set(3, 5, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xe6f2ea, 2.6); rim.position.set(-4, 3, -4); scene.add(rim);
+  const top = new THREE.DirectionalLight(0xffffff, 1.2); top.position.set(0, 6, 1); scene.add(top);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, -2, 4); scene.add(fill);
 
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;

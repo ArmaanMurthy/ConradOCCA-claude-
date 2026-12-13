@@ -51,8 +51,14 @@ Crop the phone status bar and the IP address bar off the live-view screenshots f
 
 ## Hosting
 
-Not deployed yet. Nothing goes public until Armaan approves. Free options, in order of preference:
+Not live yet. The repo is private, and GitHub Pages needs a public repo on the free plan, so Cloudflare Pages is the plan. It is free and works with a private repo (500 builds a month, custom domains included).
 
-1. **Cloudflare Pages (free plan)**: works with a private GitHub repo. 500 builds a month, up to 20,000 files, custom domains included. Build command `npm run build`, output `dist`. Best fit.
-2. **Netlify (free plan)**: also works with a private repo, but it is now credit-based: 300 credits a month, and each production deploy uses 15 (about 20 deploys a month), with bandwidth also using credits. Fine for this site, with less headroom.
-3. **GitHub Pages**: free only if the repo is public. Set `BASE_PATH=/occa-website` (the repo name) and `SITE_URL` when building.
+Steps (about 5 minutes, needs Armaan's Cloudflare account):
+1. Sign in at dash.cloudflare.com (free account).
+2. Workers & Pages > Create > Pages > Connect to Git, and pick `ArmaanMurthy/conradocca-claude-`.
+3. Framework preset **Astro**. Build command `npm run build`. Output directory `dist`. Add the variable `NODE_VERSION` = `22`.
+4. Save and deploy. The site appears at `<project-name>.pages.dev`, and every push to `main` redeploys it.
+
+The page carries `noindex`, so search engines won't list it until that line is removed from `src/layouts/Base.astro`.
+
+Netlify also works with a private repo, but its free plan is now credit-based (about 20 deploys a month).

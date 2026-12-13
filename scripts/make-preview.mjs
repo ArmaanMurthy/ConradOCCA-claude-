@@ -43,7 +43,7 @@ fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(out, 'i
 const glb = path.join(out, 'models', 'parts.glb');
 if (fs.existsSync(glb)) {
   const b64 = fs.readFileSync(glb).toString('base64');
-  fs.writeFileSync(path.join(out, 'assets', 'parts-data.js'), `window.OCCA_PARTS_URL='data:model/gltf-binary;base64,${b64}';`);
+  fs.writeFileSync(path.join(out, 'assets', 'parts-data.js'), `window.OCCA_PARTS_B64='${b64}';`);
   fs.rmSync(path.join(out, 'models'), { recursive: true });
   const ip = path.join(out, 'index.html');
   fs.writeFileSync(ip, fs.readFileSync(ip, 'utf8').replace('</head>', '<script src="./assets/parts-data.js"></script></head>'));

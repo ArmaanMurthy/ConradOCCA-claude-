@@ -2,7 +2,7 @@
 // and acts out its job on the OLED: room empty, someone walks in, it sends the AC
 // a command (IR LEDs flash, pulses leave the device).
 import * as THREE from 'three';
-import { buildOcca, makeStage, DISPLAY } from './occa-model';
+import { buildOcca, makeStage, contactShadow, DISPLAY } from './occa-model';
 import { IrPulses } from './ir-pulses';
 
 export function mountHero(canvas: HTMLCanvasElement, hero: HTMLElement, reduced: boolean) {
@@ -12,6 +12,9 @@ export function mountHero(canvas: HTMLCanvasElement, hero: HTMLElement, reduced:
   rig.add(occa.group);
   scene.add(rig);
   occa.group.scale.setScalar(0.9);
+  const shadow = contactShadow(2.6, 1.0, 0.28);
+  shadow.position.y = -0.95;
+  scene.add(shadow);
   const pulses = new IrPulses(scene);
 
   let state = 0; // 0 empty, 1 occupied
@@ -41,7 +44,7 @@ export function mountHero(canvas: HTMLCanvasElement, hero: HTMLElement, reduced:
       occa.setDisplay(state ? DISPLAY.photo : DISPLAY.empty);
       lastSwitch = now;
       irGlow = 1;
-      pulses.emit(occa.irOrigin, new THREE.Vector3(0.15, -0.25, 1).normalize());
+      pulses.emit(occa.irOrigin, { reach: 2.2 });
     }
     irGlow *= 0.93;
     occa.setIr(irGlow);
@@ -53,6 +56,8 @@ export function mountHero(canvas: HTMLCanvasElement, hero: HTMLElement, reduced:
     rig.rotation.x = 0.12 + pointer.y * 0.12 - sp * 0.3;
     camera.position.z = canvas.clientWidth < 600 ? 5.0 : 6.6;
     rig.position.y = (reduced ? 0 : Math.sin(t * 1.1) * 0.05) + sp * 0.6;
+    shadow.position.y = -0.95 + sp * 0.6;
+    (shadow.material as THREE.MeshBasicMaterial).opacity = 0.28 - (rig.position.y - sp * 0.6) * 0.8;
     pulses.update();
     renderer.render(scene, camera);
   }

@@ -3,27 +3,28 @@ import Base from '../layouts/Base.astro';
 import Todo from '../components/Todo.astro';
 import ImageSlot from '../components/ImageSlot.astro';
 import EnergyChart from '../components/EnergyChart.astro';
-import SavingsChart from '../components/SavingsChart.astro';
 import Logo from '../components/Logo.astro';
-import { tests, testSetup, countingAdds, officeYear, partsCost, sources } from '../data/content';
+import { tests, countingAdds, officeYear, partsCost, sources } from '../data/content';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
+const [t1, t2] = tests;
 ---
 <Base
   title="OCCA | Occupancy-Controlled Cooling Automation"
-  description="OCCA counts the people in a room and controls its existing AC by infrared. In two metered tests it cut the AC's energy use by 25 to 36%."
+  description="OCCA counts the people in a room and sets its existing AC to match, by infrared. In two metered tests it cut the AC's energy use by 25 to 36%. Conrad Challenge 2026-27, Energy & Environment."
 >
   <!-- ============ HERO ============ -->
   <header class="hero">
     <div class="wrap">
       <div class="hero-grid">
         <div class="hero-copy">
-          <h1>Cooling for the people in the room.</h1>
-          <p class="lead">OCCA counts the people in a room and sets its AC to match, by infrared. It fits the AC already on the wall.</p>
+          <p class="eyebrow">Conrad Challenge 2026–27 · Energy &amp; Environment</p>
+          <h1><span class="wordmark">OCCA</span><span class="tagline">Cooling for the people in the room.</span></h1>
+          <p class="lead">A small device that counts the people in a room and sets the AC to match. It fits the AC already on the wall.</p>
           <div class="btn-row">
-            <a class="btn" href="#contact">Host a free pilot</a>
+            <a class="btn" href="#how">How it works</a>
             <a class="btn ghost" href="#results">See the results</a>
           </div>
         </div>
@@ -33,25 +34,12 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
         </div>
       </div>
 
-      <div class="ledger table-scroll">
-        <table>
-          <caption>Same Blue Star AC, metered at Blue Star's R&amp;D facility. Test 2's "without" figure is an estimate.</caption>
-          <thead>
-            <tr><th scope="col">Test</th><th scope="col" class="hide-sm">Date</th><th scope="col" class="num">Without OCCA</th><th scope="col" class="num">With OCCA</th><th scope="col" class="num">Saved</th></tr>
-          </thead>
-          <tbody>
-            {tests.map((t) => (
-              <tr>
-                <th scope="row">{t.name}<span class="hide-sm">, {t.version.toLowerCase()}</span></th>
-                <td class="hide-sm">{t.date}</td>
-                <td class="num">{t.without} kWh{t.baselineEstimated && <span class="est">est.</span>}</td>
-                <td class="num">{t.withOcca} kWh</td>
-                <td class="num saved">{t.saving}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <dl class="keyfigs">
+        <div><dt>Test 1, measured baseline</dt><dd>{t1.saving}%<small>less AC energy</small></dd></div>
+        <div><dt>Test 2, estimated baseline</dt><dd>{t2.saving}%<small>less AC energy</small></dd></div>
+        <div><dt>Version 2</dt><dd>{inr(partsCost.v2)}<small>in parts</small></dd></div>
+      </dl>
+      <p class="keyfigs-note">Both tests used the same Blue Star AC at Blue Star's R&amp;D facility.</p>
     </div>
   </header>
 
@@ -60,12 +48,12 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
     <div class="wrap">
       <div class="sec-head">
         <h2>An AC doesn't know who it is cooling</h2>
-        <p class="lead">A meeting room AC holds its last setting for twelve people, two or none. Rooms empty and refill all day, and nobody walks back to change it.</p>
+        <p class="lead">A meeting room AC holds one setting for twelve people, two or none. Rooms empty and refill all day, and nobody walks back to change it.</p>
       </div>
-      <div class="figures">
+      <div class="figures" style="--cols:3">
         <div class="figure">
           <div class="num">₹11,000–26,000</div>
-          <p>a year to run one 1.5-ton office AC in Mumbai, 10 hours a day, on the loads we measured<sup><a href={`#src-${src('merc')}`}>{src('merc')}</a></sup></p>
+          <p>a year to run one office AC in Mumbai, 10 hours a day<sup><a href={`#src-${src('merc')}`}>{src('merc')}</a></sup></p>
         </div>
         <div class="figure">
           <div class="num">~1 in 10</div>
@@ -73,11 +61,7 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
         </div>
         <div class="figure">
           <div class="num">45 million</div>
-          <p>room ACs in India in 2020, with 72 million projected for 2025<sup><a href={`#src-${src('iecc')}`}>{src('iecc')}</a></sup></p>
-        </div>
-        <div class="figure">
-          <div class="num">11–13 million</div>
-          <p>new room ACs sold in India each year<sup><a href={`#src-${src('icra')}`}>{src('icra')}</a></sup></p>
+          <p>room ACs in India in 2020, 72 million projected for 2025<sup><a href={`#src-${src('iecc')}`}>{src('iecc')}</a></sup></p>
         </div>
       </div>
     </div>
@@ -94,16 +78,14 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
       <article class="tour-step is-active">
         <div class="panel">
           <h2>How it works</h2>
-          <p>OCCA sits high on a wall and runs from a 5 V adaptor. Nothing inside the AC is opened or rewired.</p>
-          <p class="small muted">3D model of version 2, built from its photo.</p>
+          <p>OCCA sits high on a wall and runs from a 5&nbsp;V adaptor. Nothing inside the AC is opened or rewired.</p>
         </div>
       </article>
       <article class="tour-step">
         <div class="panel">
           <span class="n">1 of 3</span>
           <h3>It counts the people</h3>
-          <p>A wide-angle camera counts faces on the device itself. No image is stored or sent, and no internet is needed.</p>
-          <p class="small muted">Someone who looks away stays counted for 30 seconds.</p>
+          <p>A wide-angle camera counts faces on the device. No image is stored or sent, and it needs no internet.</p>
         </div>
       </article>
       <article class="tour-step">
@@ -112,9 +94,9 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
           <h3>It picks a setting</h3>
           <ul>
             <li>Empty for 3 minutes: AC off.</li>
-            <li>Base temperature from the India Model for Adaptive Comfort<sup><a href={`#src-${src('imac')}`}>{src('imac')}</a></sup>.</li>
-            <li>1 to 3&nbsp;°C cooler as the room fills, always 18–28&nbsp;°C.</li>
-            <li>Humidity 65% or more for 10 minutes: DRY mode.</li>
+            <li>Base temperature from India's adaptive comfort model<sup><a href={`#src-${src('imac')}`}>{src('imac')}</a></sup>.</li>
+            <li>A fuller room gets 1–3&nbsp;°C cooler, within 18–28&nbsp;°C.</li>
+            <li>Humid for 10 minutes: DRY mode.</li>
           </ul>
         </div>
       </article>
@@ -122,50 +104,25 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
         <div class="panel">
           <span class="n">3 of 3</span>
           <h3>It tells the AC</h3>
-          <p>Two IR LEDs send the code the AC's own remote would send, with the full AC state in one 10-byte frame.</p>
-          <p class="small muted">Changes are at least 2 minutes apart, so the AC doesn't keep beeping.</p>
+          <p>Two infrared LEDs send the same code as the AC's own remote. Changes are at least 2 minutes apart.</p>
         </div>
       </article>
       <article class="tour-step">
         <div class="panel">
           <h3>Inside</h3>
-          <p>Raspberry Pi Zero 2 W, wide-angle camera, DHT11 sensor, OLED screen, and two IR LEDs driven by a BC547. {inr(partsCost.v2)} in parts.</p>
-          <p class="small muted">Part models from the KiCad library. Their layout in the case is approximate.</p>
+          <p>Raspberry Pi Zero 2 W, wide-angle camera, DHT11 sensor, OLED screen, and two IR LEDs driven by a BC547.</p>
+          <p class="small muted">Part layout in the case is approximate.</p>
         </div>
       </article>
     </div>
   </section>
 
-  <!-- ============ LIVE VIEW ============ -->
-  <section class="block" id="liveview">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2>What the camera sees</h2>
-        <p>The top line is the headcount. Faces are blurred here; the device saves no image.</p>
-      </div>
-      <div class="liveview">
-        <figure>
-          <ImageSlot file="liveview-empty.jpg" alt="OCCA live view of the empty test room, showing HC 0 and ROOM EMPTY: AC OFF" ratio="4 / 3" />
-          <figcaption><b>0 people.</b> AC off.</figcaption>
-        </figure>
-        <figure>
-          <ImageSlot file="liveview-2.jpg" alt="OCCA live view counting two people on a sofa, both looking at their phones" ratio="4 / 3" />
-          <figcaption><b>2 people,</b> both looking at their phones.</figcaption>
-        </figure>
-        <figure>
-          <ImageSlot file="liveview-3.jpg" alt="OCCA live view counting three people" ratio="4 / 3" />
-          <figcaption><b>3 people.</b></figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
   <!-- ============ RESULTS ============ -->
-  <section class="block alt" id="results">
+  <section class="block" id="results">
     <div class="wrap">
       <div class="sec-head">
         <h2>25–36% less AC energy</h2>
-        <p class="lead">Two metered tests at Blue Star's R&amp;D facility. The 25% is the cautious figure: test 2's "without OCCA" run was estimated, not measured.</p>
+        <p class="lead">Two metered tests on a Blue Star 1.5-ton split AC, read every 15 minutes. The 25% is the cautious figure.</p>
       </div>
 
       <div class="legend" aria-hidden="true">
@@ -186,117 +143,70 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
           </article>
         ))}
       </div>
-      <details class="data">
-        <summary>Show the numbers as a table</summary>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Test</th><th>Date</th><th>Length</th><th class="num">Without OCCA</th><th class="num">With OCCA</th><th class="num">Saving</th></tr></thead>
-            <tbody>
-              {tests.map((t) => (
-                <tr>
-                  <td>{t.name} ({t.version})</td><td>{t.date}</td><td>{t.duration}</td>
-                  <td class="num">{t.without} kWh{t.baselineEstimated ? ' (estimated)' : ''}</td>
-                  <td class="num">{t.withOcca} kWh</td><td class="num">{t.saving}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
 
-      <div class="two" style="margin-top:80px">
+      <div class="two results-foot">
         <div>
-          <h3 class="sub" style="margin-top:0">What counting adds</h3>
-          <p>Switching off empty rooms alone would have saved {countingAdds.switchOffOnly}% in test 1 (modelled from its 15-minute readings). Setting the temperature from the headcount took OCCA to {countingAdds.occa}%.</p>
-          <p class="muted">With one or two people in the room, it used {countingAdds.smallGroupSaving}% less than the fixed 23&nbsp;°C.</p>
-        </div>
-        <div class="chart-card">
-          <div class="meta" style="margin-top:0">Test 1, saving against a fixed 23&nbsp;°C</div>
-          <SavingsChart switchOff={countingAdds.switchOffOnly} occa={countingAdds.occa} />
-        </div>
-      </div>
-
-      <div class="two" style="margin-top:80px">
-        <div>
-          <h3 class="sub" style="margin-top:0">How we tested</h3>
-          <div class="table-scroll">
-            <table>
-              <tbody>
-                {testSetup.map(([k, v]) => <tr><th scope="row" style="width:32%">{k}</th><td>{v}</td></tr>)}
-                <tr><th scope="row">Test 1 baseline</th><td>Same four hours of people coming and going, AC fixed at 23&nbsp;°C</td></tr>
-                <tr><th scope="row">Test 2 check</th><td>AC off in all six empty 15-minute slots. The count held with two people looking at their phones.</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <h3>Why the headcount matters</h3>
+          <p class="muted">In test 1, switching off the empty room alone would have saved {countingAdds.switchOffOnly}% (modelled from the readings). Setting the temperature by headcount took it to {countingAdds.occa}%.</p>
         </div>
         <div class="limits">
-          <h3 class="sub" style="margin-top:0">Limits</h3>
+          <h3>Limits</h3>
           <ul>
             <li>Test 2's "without OCCA" figure is an estimate. Only the run with OCCA was metered.</li>
-            <li>Both tests used one AC brand in one room.</li>
-            <li>Each test lasted hours. A week-long pilot in a real office or gym is next.</li>
-            <li>The yearly figures below are projections from these short tests.</li>
+            <li>One AC brand, one room, tests of a few hours. Week-long pilots come next.</li>
           </ul>
         </div>
       </div>
 
-      <h3 class="sub">One office AC, one year</h3>
-      <div class="figures" style="--cols:3">
+      <div class="figures year" style="--cols:3">
         <div class="figure">
           <div class="num">{inr(officeYear.low.rupees)}–{inr(officeYear.high.rupees)}</div>
-          <p>saved, on test 2's and test 1's figures. 10 h a day, 250 days, ₹{officeYear.tariff}/kWh<sup><a href={`#src-${src('merc')}`}>{src('merc')}</a></sup></p>
+          <p>saved a year on one office AC, projected from the two tests<sup><a href={`#src-${src('merc')}`}>{src('merc')}</a></sup></p>
         </div>
         <div class="figure">
           <div class="num">{officeYear.low.paybackOnParts}</div>
-          <p>to earn back {inr(partsCost.v2)} of parts on test 2's figures ({officeYear.high.paybackOnParts} on test 1's). On the selling price: <Todo>set once the price is final</Todo></p>
+          <p>to earn back the {inr(partsCost.v2)} of parts on test 2's figures, {officeYear.high.paybackOnParts} on test 1's</p>
         </div>
         <div class="figure">
           <div class="num">{officeYear.co2}</div>
-          <p>of CO₂ avoided, at the Indian grid's rate<sup><a href={`#src-${src('cea')}`}>{src('cea')}</a></sup></p>
+          <p>of CO₂ avoided a year<sup><a href={`#src-${src('cea')}`}>{src('cea')}</a></sup></p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ============ PRODUCT ============ -->
-  <section class="block" id="product">
+  <section class="block alt" id="product">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Version 2</h2>
-        <p>Built in November 2026. Armaan designed the enclosure in Onshape and wrote the firmware and the infrared packet builder.</p>
+        <h2>The device</h2>
+        <p>Armaan designed the case in Onshape and wrote the firmware. The screen shows the headcount, room conditions and the last command sent.</p>
       </div>
       <div class="two">
         <figure class="product-photo">
           <ImageSlot file="occa-v2-device.jpg" alt="Photo of OCCA version 2 on the wall of the test room, its OLED showing HC 1, T 31C, RH 56%, AC COOL 25C" ratio="3 / 4" width={960} height={1280} />
-          <figcaption>The OLED shows the headcount (HC), temperature, humidity and the last command sent to the AC.</figcaption>
         </figure>
         <div>
-          <table>
+          <table class="spec">
             <tbody>
               <tr><th scope="row">Computer</th><td>Raspberry Pi Zero 2 W</td></tr>
               <tr><th scope="row">Camera</th><td>Wide-angle</td></tr>
               <tr><th scope="row">Room sensor</th><td>DHT11, temperature and humidity</td></tr>
               <tr><th scope="row">Infrared</th><td>2 LEDs, BC547 driver</td></tr>
-              <tr><th scope="row">Display</th><td>Small OLED</td></tr>
-              <tr><th scope="row">Power</th><td>5 V adaptor</td></tr>
+              <tr><th scope="row">Power</th><td>5&nbsp;V adaptor</td></tr>
               <tr><th scope="row">Internet</th><td>Not needed</td></tr>
               <tr class="total"><th scope="row">Parts cost</th><td>{inr(partsCost.v2)}</td></tr>
+              <tr><th scope="row">Price</th><td><Todo>price TBC</Todo></td></tr>
             </tbody>
           </table>
-
-          <h3 class="sub" style="margin-top:56px">From version 1</h3>
           <div class="versions">
             <div class="version">
-              <span class="when">September 2026</span>
-              <h3>Version 1</h3>
-              <p>ESP32, DFRobot SEN0626 face-detection camera, Sensirion SCD40 CO₂ sensor. An mmWave radar came first but couldn't count.</p>
-              <p class="cost">{inr(partsCost.v1)} in parts</p>
+              <span class="when">Version 1, September 2026</span>
+              <p>ESP32, face-detection camera and a CO₂ sensor. {inr(partsCost.v1)} in parts.</p>
             </div>
             <div class="version">
-              <span class="when">November 2026</span>
-              <h3>Version 2</h3>
-              <p>Raspberry Pi and wide-angle camera. The ₹3,286 CO₂ sensor, whose rule never triggered, became a ₹45 humidity sensor.</p>
-              <p class="cost">{inr(partsCost.v2)} in parts, {partsCost.drop}% less</p>
+              <span class="when">Version 2, November 2026</span>
+              <p>Raspberry Pi and wide-angle camera. The CO₂ sensor became a ₹45 humidity sensor. {partsCost.drop}% cheaper.</p>
             </div>
           </div>
         </div>
@@ -304,74 +214,52 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
     </div>
   </section>
 
-  <!-- ============ VALIDATION ============ -->
-  <section class="block alt" id="validation">
+  <!-- ============ VALIDATION & RECOGNITION ============ -->
+  <section class="block tight" id="validation">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Who has checked our work</h2>
+        <h2>Checked by others</h2>
       </div>
-      <ul class="entries">
-        <li><div class="k">Silver medal<small>IRIS National Fair 2026</small></div><p>The judges asked for a longer pilot in a real space, seasonal checks and a building HVAC link. All are on our roadmap.</p></li>
-        <li><div class="k">Blue Star R&amp;D<small>Both energy tests</small></div><p>Blue Star's R&amp;D team gave us their test room, their meter and their feedback.</p></li>
-        <li><div class="k">Letter from Blue Star<small>20 November 2026</small></div><p>Signed by Sheetal Kulkarni, VP R&amp;D. It records test 2 and its 25.6% result against an estimated baseline.</p></li>
-        <li><div class="k">Conrad Challenge<small>November 2026</small></div><p>Cleared the Activation Stage and moved to the Innovation Stage.</p></li>
+      <ul class="proof">
+        <li><span class="k">Silver medal</span><span class="v">IRIS National Fair 2026</span></li>
+        <li><span class="k">Blue Star R&amp;D</span><span class="v">Lent their test room and meter for both tests, and gave feedback</span></li>
+        <li><span class="k">Letter from Blue Star</span><span class="v">From the VP of R&amp;D, 20 November 2026, recording test 2's result</span></li>
+        <li><span class="k">Conrad Challenge</span><span class="v">Cleared the Activation Stage, November 2026</span></li>
       </ul>
     </div>
   </section>
 
-  <!-- ============ MARKET ============ -->
-  <section class="block" id="market">
+  <!-- ============ MARKET & COMPETITION ============ -->
+  <section class="block alt" id="market">
     <div class="wrap">
       <div class="sec-head">
         <h2>Rooms whose headcount changes all day</h2>
-        <p>The buyer is usually a facilities head or an owner who pays the bill, not the people in the room.</p>
+        <p>The buyer is whoever pays the power bill: a facilities head or an owner.</p>
       </div>
-      <ul class="entries">
-        <li class="done"><div class="k">Offices<small>First</small></div><p>Meeting rooms in 20 organisations were used only 2.8 to 4.2 hours a day. In one firm the usual meeting was 2 to 4 people in a room for 5 to 9<sup><a href={`#src-${src('density')}`}>{src('density')}</a></sup>.</p></li>
-        <li><div class="k">Coaching centres and gyms<small>Next</small></div><p>Batch sizes change all day, and one chain runs many sites.</p></li>
-        <li><div class="k">Schools<small>Then</small></div><p>Classrooms are mostly full when in use, so they save less.</p></li>
-        <li><div class="k">Hotels and homes<small>Later</small></div><p>Hotels need a link to building HVAC. A home saves less, but there are far more of them.</p></li>
-      </ul>
-      <div class="two" style="margin-top:40px">
-        <p class="muted small">What buyers want: payback in rupees, an AC left untouched, nothing stored or sent online, nothing to maintain. <Todo>CHECK with three to five facilities heads</Todo></p>
-        <p class="muted small">First market: offices in Mumbai with split ACs. <Todo>FILL: sourced count of Mumbai offices or office floor space with split ACs</Todo></p>
-      </div>
-    </div>
-  </section>
+      <ol class="steps">
+        <li><span class="k">First</span><b>Offices</b><span class="v">Meeting rooms in 20 organisations were used 2.8–4.2 hours a day. In one firm, the usual meeting was 2–4 people in a room for 5–9<sup><a href={`#src-${src('density')}`}>{src('density')}</a></sup>.</span></li>
+        <li><span class="k">Next</span><b>Coaching centres and gyms</b><span class="v">Batch sizes change all day, and one chain runs many sites.</span></li>
+        <li><span class="k">Later</span><b>Schools, hotels, homes</b><span class="v">Smaller savings, or a link to building HVAC needed first.</span></li>
+      </ol>
+      <p class="small muted" style="margin-top:16px">First market: Mumbai offices with split ACs. <Todo>FILL: sourced count</Todo></p>
 
-  <!-- ============ COMPETITION ============ -->
-  <section class="block alt" id="competition">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2>Motion is not a headcount</h2>
-        <p>Rivals can tell when a room is empty. None we found counts the people in it and fits an AC that is already installed.</p>
-      </div>
+      <h3 class="sub">Competition</h3>
       <div class="table-scroll">
         <table class="compare">
           <thead>
-            <tr><th>Product</th><th>Knows the room is empty</th><th>Counts people</th><th>Works with the AC you have</th><th>Price</th></tr>
+            <tr><th>Product</th><th>Knows the room is empty</th><th>Counts people</th><th>Fits the AC you have</th><th>Price</th></tr>
           </thead>
           <tbody>
-            <tr class="us"><td>OCCA</td><td class="yes">Yes, by sight</td><td class="yes">Yes</td><td class="yes">Yes, by infrared</td><td><Todo>price TBC</Todo></td></tr>
-            <tr><td>Sensibo Air + Room Sensor</td><td>By motion, after 10 min in Sensibo's example</td><td class="no">No</td><td class="yes">Yes</td><td>US$237 kit<sup><a href={`#src-${src('sensibo')}`}>{src('sensibo')}</a></sup></td></tr>
-            <tr><td>BroadLink RM4 Mini, Okos</td><td class="no">No, schedule or phone app</td><td class="no">No</td><td class="yes">Yes</td><td>₹1,800–2,500<sup><a href={`#src-${src('shg')}`}>{src('shg')}</a></sup></td></tr>
-            <tr><td>Mitsubishi Electric 3D i-see Sensor</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No, built into new ceiling cassette units. Not found on splits sold in India</td><td>Price of a new AC<sup><a href={`#src-${src('mitsubishi')}`}>{src('mitsubishi')}</a>,<a href={`#src-${src('msp')}`}>{src('msp')}</a></sup></td></tr>
-            <tr><td>Haier Desert Rose split AC</td><td class="no">No, cuts cooling after about 30 min without detecting anyone</td><td class="no">No</td><td class="no">No, a new AC</td><td>About ₹53,000<sup><a href={`#src-${src('smartprix')}`}>{src('smartprix')}</a></sup></td></tr>
-            <tr><td>PIR motion switch</td><td>By motion. Misses people sitting still</td><td class="no">No</td><td class="no">Depends on fitting</td><td>Cheap</td></tr>
+            <tr class="us"><td>OCCA</td><td class="yes">Yes, by sight</td><td class="yes">Yes</td><td class="yes">Yes</td><td><Todo>price TBC</Todo></td></tr>
+            <tr><td>Sensibo Air + Room Sensor</td><td>By motion</td><td class="no">No</td><td class="yes">Yes</td><td>US$237<sup><a href={`#src-${src('sensibo')}`}>{src('sensibo')}</a></sup></td></tr>
+            <tr><td>BroadLink RM4 Mini, Okos</td><td class="no">No, schedule or app</td><td class="no">No</td><td class="yes">Yes</td><td>₹1,800–2,500<sup><a href={`#src-${src('shg')}`}>{src('shg')}</a></sup></td></tr>
+            <tr><td>Mitsubishi 3D i-see Sensor</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No, built into new units</td><td>A new AC<sup><a href={`#src-${src('mitsubishi')}`}>{src('mitsubishi')}</a>,<a href={`#src-${src('msp')}`}>{src('msp')}</a></sup></td></tr>
+            <tr><td>Haier Desert Rose</td><td class="no">No, cuts cooling after ~30 min</td><td class="no">No</td><td class="no">No, a new AC</td><td>~₹53,000<sup><a href={`#src-${src('smartprix')}`}>{src('smartprix')}</a></sup></td></tr>
+            <tr><td>PIR motion switch</td><td>Misses people sitting still</td><td class="no">No</td><td class="no">Depends</td><td>Cheap</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="muted small" style="margin-top:12px">Prices and features checked on 12 December 2026. Okos was listed at ₹2,400–2,500.</p>
-      <div class="two" style="margin-top:40px">
-        <div>
-          <h3 style="margin-bottom:8px">Where OCCA is stronger</h3>
-          <p class="muted">It sees people, not motion, so it can switch off after 3 minutes without cutting a quiet meeting's cooling. It works offline and leaves the AC untouched.</p>
-        </div>
-        <div>
-          <h3 style="margin-bottom:8px">Where it is weaker</h3>
-          <p class="muted">Tested on one AC brand so far. Its parts cost more than a basic smart controller.</p>
-        </div>
-      </div>
+      <p class="small muted" style="margin-top:12px">Checked 12 December 2026. Where OCCA is weaker: tested on one AC brand, and its parts cost more than a smart remote.</p>
     </div>
   </section>
 
@@ -379,115 +267,68 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
   <section class="block" id="business">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Sold on payback</h2>
-        <p>Every pilot meters one AC for at least a week, with and without OCCA, so the site sees its own saving before it pays.</p>
+        <h2>Business model</h2>
+        <p>A one-off sale with installation, sold on payback. Each pilot meters one AC for a week, with and without OCCA, so the site sees its own saving first.</p>
       </div>
-      <ul class="entries">
-        <li><div class="k">Direct sales</div><p>A one-off sale with installation, including sites with other AC brands, using open-source infrared libraries or by learning their remotes.</p></li>
-        <li><div class="k">Through Blue Star<small>Proposed</small></div><p>Blue Star's dealers would offer OCCA to commercial customers who already have Blue Star ACs, at a trade price. <strong>This partnership is planned, not agreed.</strong></p></li>
-      </ul>
-
-      <div class="two" style="margin-top:72px">
+      <div class="two">
         <div>
-          <h3 class="sub" style="margin-top:0">Cost of one unit</h3>
-          <div class="table-scroll">
-            <table>
-              <tbody>
-                <tr><th scope="row">Parts, version 2, one-off prices</th><td class="num">{inr(partsCost.v2)}</td></tr>
-                <tr><th scope="row">Parts at 100 units, custom PCB (expected)</th><td class="num">₹3,000–4,000</td></tr>
-                <tr><th scope="row">Assembly and installation (estimate)</th><td class="num">about ₹500</td></tr>
-                <tr class="total"><th scope="row">One delivered unit</th><td class="num">₹3,500–4,500</td></tr>
-                <tr><th scope="row">Selling price, before GST</th><td class="num"><Todo>price TBC</Todo></td></tr>
-                <tr><th scope="row">Trade price through a partner</th><td class="num"><Todo>TBC after 100-unit quotes</Todo></td></tr>
-              </tbody>
-            </table>
-          </div>
+          <ul class="plain">
+            <li><b>Direct sales</b> to offices, with installation. Other AC brands through open-source IR libraries or by learning their remotes.</li>
+            <li><b>Through Blue Star's dealers</b> to their commercial customers, at a trade price. <strong>Planned, not agreed.</strong></li>
+          </ul>
+          <p class="small muted" style="margin-top:16px">₹55,000 (about US$650) takes us to paid sales: ten pilot units, meters for three sites and a first PCB run. <Todo>FILL: where this comes from</Todo></p>
         </div>
-        <div>
-          <h3 class="sub" style="margin-top:0">What we need to reach paid sales</h3>
-          <div class="table-scroll">
-            <table>
-              <tbody>
-                <tr><th scope="row">Pilots: ten units (about ₹35,000) and meters for three sites (₹6,000–9,000)</th><td class="num">₹41,000–44,000</td></tr>
-                <tr><th scope="row">Product: first custom PCB run (about ₹10,000) and enclosure material (about ₹2,000)</th><td class="num">about ₹12,000</td></tr>
-                <tr class="total"><th scope="row">Total, about US$650</th><td class="num">₹55,000</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="small" style="margin-top:12px"><Todo>FILL: where the ₹55,000 comes from. Name only sources that have agreed.</Todo></p>
-          <p class="muted small">We won't take outside investment until pilots show savings in real rooms.</p>
-        </div>
+        <table>
+          <tbody>
+            <tr><th scope="row">Parts at 100 units, custom PCB</th><td class="num">₹3,000–4,000</td></tr>
+            <tr><th scope="row">Assembly and installation</th><td class="num">~₹500</td></tr>
+            <tr class="total"><th scope="row">One delivered unit</th><td class="num">₹3,500–4,500</td></tr>
+            <tr><th scope="row">Selling price, before GST</th><td class="num"><Todo>price TBC</Todo></td></tr>
+            <tr><th scope="row">Trade price</th><td class="num"><Todo>TBC</Todo></td></tr>
+          </tbody>
+        </table>
       </div>
 
       <h3 class="sub">Roadmap</h3>
-      <ul class="entries">
-        <li class="done"><div class="k">Version 1, test 1<small>September 2026</small></div><p>36.4% saving at Blue Star R&amp;D.</p></li>
-        <li class="done"><div class="k">Version 2, test 2<small>November 2026</small></div><p>25.6% saving against an estimated baseline. Parts cost down 39%.</p></li>
-        <li class="done"><div class="k">IRIS National Fair<small>2026</small></div><p>Silver medal.</p></li>
-        <li><div class="k">Free metered pilots<small>Next</small></div><p>First in meeting rooms at a Blue Star office, then a coaching centre or gym.</p></li>
-        <li><div class="k">More brands, all seasons<small>Then</small></div><p>AC brands beyond Blue Star, and checks as outdoor weather changes.</p></li>
-        <li><div class="k">Paid sales<small>After pilots</small></div><p>Direct sales to offices, and the proposed Blue Star dealer partnership.</p></li>
-        <li><div class="k">Building HVAC<small>Later</small></div><p>A link to central systems, which opens up hotels.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ============ STORY ============ -->
-  <section class="block alt" id="story">
-    <div class="wrap">
-      <div class="sec-head">
-        <h2>Why we built it</h2>
-        <p>At a family gathering, Armaan watched an AC run at one setting all evening. It struggled when the room was packed and kept cooling after everyone left. Blue Star's engineers later pointed us to occupancy-based cooling.</p>
-      </div>
-      <p class="proposed small"><Todo>PROPOSED wording below. Armaan and Sarthak to approve.</Todo></p>
-      <div class="two">
-        <div>
-          <p class="muted small" style="margin-bottom:6px">Mission</p>
-          <p class="statement">Make the ACs already on India's walls cool only for the people in the room.</p>
-        </div>
-        <div>
-          <p class="muted small" style="margin-bottom:6px">Vision</p>
-          <p class="statement">No AC in India cools an empty room.</p>
-        </div>
-      </div>
-      <h3 class="sub">Values</h3>
-      <ul class="entries">
-        <li><div class="k">Show the meter</div><p>We claim what a meter recorded, and say when a figure is an estimate.</p></li>
-        <li><div class="k">No pictures kept</div><p>No image is stored or leaves the room.</p></li>
-        <li><div class="k">Keep the AC</div><p>A working AC shouldn't be scrapped to save energy.</p></li>
-        <li><div class="k">Comfort counts</div><p>A packed room still gets the cooling it needs.</p></li>
-      </ul>
+      <ol class="timeline">
+        <li class="done"><span class="when">Sep 2026</span><b>Version 1</b>36.4% saving in test 1</li>
+        <li class="done"><span class="when">Nov 2026</span><b>Version 2</b>25.6% saving, parts 39% cheaper</li>
+        <li><span class="when">Next</span><b>Metered pilots</b>A Blue Star office, then a coaching centre or gym</li>
+        <li><span class="when">Then</span><b>More brands</b>Other ACs, and checks across seasons</li>
+        <li><span class="when">After pilots</span><b>Paid sales</b>Direct, and the proposed Blue Star route</li>
+      </ol>
     </div>
   </section>
 
   <!-- ============ TEAM ============ -->
-  <section class="block" id="team">
+  <section class="block alt" id="team">
     <div class="wrap">
       <div class="sec-head">
         <h2>Team</h2>
+        <p>Armaan watched an AC run at one setting through a family gathering. It struggled when the room was packed and kept cooling after everyone left.</p>
       </div>
       <div class="team">
         <div class="member">
           <h3>Armaan Murthy</h3>
           <div class="role">Hardware and software</div>
-          <p>Grade 11, IB Diploma, Cathedral &amp; John Connon School, Mumbai. Built both versions of OCCA and ran both energy tests. He has built camera-based hardware before, including Helping Hand, a wearable assistive arm.</p>
+          <p>Grade 11, IB Diploma, Cathedral &amp; John Connon School, Mumbai. Built both versions and ran both energy tests.</p>
         </div>
         <div class="member">
           <h3>Sarthak Sekhsaria</h3>
           <div class="role"><Todo>FILL: role</Todo></div>
-          <p><Todo>FILL: grade and school</Todo> <Todo>FILL: what he has done so far and what he brings</Todo></p>
+          <p><Todo>FILL: grade, school, what he brings</Todo></p>
         </div>
       </div>
-      <p class="muted" style="margin-top:32px; max-width:72ch">With thanks to Blue Star's R&amp;D engineers, Sheetal Kulkarni, Amey Samant, Viksit Pandey and Ajit Jadhav, for their test room, meter and feedback, and to The Innovation Story for mentorship and lab space.</p>
+      <p class="small muted" style="margin-top:28px; max-width:72ch">Thanks to Blue Star's R&amp;D engineers for their test room, meter and feedback, and to The Innovation Story for mentorship and lab space.</p>
     </div>
   </section>
 
   <!-- ============ CONTACT ============ -->
   <section class="contact" id="contact">
     <div class="wrap">
-      <Logo size={48} light />
-      <h2 style="margin-top:24px">Host a free pilot</h2>
-      <p class="lead">We're looking for offices, coaching centres and gyms in Mumbai that will let us meter one AC for a week, with and without OCCA. It costs the site nothing.</p>
+      <Logo size={44} light />
+      <h2>Contact</h2>
+      <p class="lead">Questions from judges, engineers and facilities teams are welcome.</p>
       <p><Todo>FILL: team email address</Todo></p>
     </div>
   </section>
@@ -497,14 +338,14 @@ const src = (id: string) => sources.findIndex((s) => s.id === id) + 1;
       <div class="cols">
         <div>
           <a class="brand" href="#main"><Logo size={26} /><span class="word">OCCA</span></a>
-          <p style="margin-top:14px">Occupancy-Controlled Cooling Automation. Conrad Challenge 2026-27, Innovation Stage, Energy &amp; Environment.</p>
+          <p style="margin-top:14px">Occupancy-Controlled Cooling Automation. Conrad Challenge 2026–27, Innovation Stage, Energy &amp; Environment.</p>
         </div>
         <div>
           <h3>Sources</h3>
           <ol>
             {sources.map((s, i) => <li id={`src-${i + 1}`}>{s.text}</li>)}
           </ol>
-          <p style="margin-top:10px">Test data: OCCA team, metered at Blue Star's R&amp;D facility, 24 September and 20 November 2026.</p>
+          <p style="margin-top:10px">Test data: OCCA team, metered at Blue Star's R&amp;D facility, 24 September and 20 November 2026. Office-year figures: 10 hours a day, 250 days, ₹{officeYear.tariff}/kWh.</p>
           <p>3D part models: KiCad library, CC BY-SA 4.0.</p>
         </div>
       </div>

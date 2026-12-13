@@ -1,6 +1,7 @@
 // "How it works" tour: a pinned stage that plays as the reader scrolls.
 // Stage 0 meet it, 1 count, 2 decide, 3 send, 4 inside.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildOcca, makeStage, DISPLAY } from './occa-model';
 import { IrPulses } from './ir-pulses';
 import { loadParts } from './parts';
@@ -27,17 +28,23 @@ function person(mat: THREE.Material, frameMat: THREE.LineBasicMaterial) {
 
 function acUnit() {
   const g = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: 0xf7f8f6, roughness: 0.45, transparent: true });
-  const shell = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 0.55), white);
-  const flap = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.24), new THREE.MeshStandardMaterial({ color: 0xd6dde5, roughness: 0.5, transparent: true }));
+  // a wall split unit: rounded shell, front panel seam, dark air outlet and a flap
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf6f7f5, roughness: 0.35, clearcoat: 0.4, clearcoatRoughness: 0.4, transparent: true });
+  const shell = new THREE.Mesh(new RoundedBoxGeometry(2.4, 0.72, 0.55, 6, 0.12), white);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.006, 0.01), new THREE.MeshBasicMaterial({ color: 0xc4ccc6, transparent: true }));
+  seam.position.set(0, -0.12, 0.277);
+  const outlet = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.1, 0.3), new THREE.MeshStandardMaterial({ color: 0x2a2f2c, roughness: 0.9, transparent: true }));
+  outlet.position.set(0, -0.31, 0.12);
+  const flap = new THREE.Mesh(new RoundedBoxGeometry(2.1, 0.04, 0.24, 2, 0.015), new THREE.MeshStandardMaterial({ color: 0xe3e8e4, roughness: 0.45, transparent: true }));
   flap.geometry.translate(0, 0, 0.12);
-  flap.position.set(0, -0.33, 0.16);
+  flap.position.set(0, -0.36, 0.16);
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-  screen.position.set(0.85, 0.12, 0.28);
-  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), new THREE.LineBasicMaterial({ color: 0x11231a, transparent: true, opacity: 0.35 }));
-  g.add(shell, flap, screen, outline);
+  screen.position.set(-0.85, 0.12, 0.28);
+  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.4, 0.72, 0.55)), new THREE.LineBasicMaterial({ color: 0x11231a, transparent: true, opacity: 0.35 }));
+  outline.visible = false;
+  g.add(shell, seam, outlet, flap, screen, outline);
   const draw = (txt: string) => {
     const x = c.getContext('2d')!;
     x.clearRect(0, 0, 128, 64);
@@ -45,7 +52,8 @@ function acUnit() {
     x.fillText(txt, 64, 34); tex.needsUpdate = true;
   };
   draw('');
-  return { g, flap, draw, mats: [white, flap.material as THREE.MeshStandardMaterial, screen.material as THREE.MeshBasicMaterial], outlineMat: outline.material as THREE.LineBasicMaterial };
+  const mats = [white, seam.material, outlet.material, flap.material, screen.material] as (THREE.Material & { opacity: number })[];
+  return { g, flap, draw, mats, outlineMat: outline.material as THREE.LineBasicMaterial };
 }
 
 export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl: HTMLElement, steps: HTMLElement[], reduced: boolean) {
@@ -55,7 +63,10 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
   rig.add(occa.group);
   scene.add(rig);
   const pulses = new IrPulses(scene);
-  loadParts((window as unknown as { OCCA_PARTS_URL?: string }).OCCA_PARTS_URL ?? PARTS_URL).then((p) => occa.attachParts(p)).catch((e) => console.warn('Part models unavailable', e));
+  // a preview host that can't serve .glb embeds the file as base64 in OCCA_PARTS_B64
+  const b64 = (window as unknown as { OCCA_PARTS_B64?: string }).OCCA_PARTS_B64;
+  const src = b64 ? Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer : PARTS_URL;
+  loadParts(src).then((p) => occa.attachParts(p)).catch((e) => console.warn('Part models unavailable', e));
 
   // view cone from the lens, in the model's own space so it turns with it
   const coneMat = new THREE.MeshBasicMaterial({ color: 0x0e7a4f, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
@@ -123,16 +134,18 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
       { y: -0.85, x: 0.12 },  // meet
       { y: 0.75, x: 0.05 },   // count: lens towards the room on the right
       { y: -0.15, x: 0.5 },   // decide: tilt to show the DHT11 on top
-      { y: -0.6, x: -0.18 },  // send: face the AC up left
+      { y: 0.85, x: -0.2 },   // send: turn right, towards the AC; the IR LEDs are on that side
       { y: -0.35, x: 0.2 },   // inside
     ];
-    const i0 = Math.min(4, Math.floor(s)), i1 = Math.min(4, i0 + 1), f = ease(s - i0);
+    // hold each pose for the first part of its step, then turn to the next
+    const i0 = Math.min(4, Math.floor(s)), i1 = Math.min(4, i0 + 1), f = ease(clamp01((s - i0 - 0.35) / 0.65));
     rig.rotation.y = THREE.MathUtils.lerp(poses[i0].y, poses[i1].y, f) + (s < 1 ? (1 - s) * 0 : 0);
     rig.rotation.x = THREE.MathUtils.lerp(poses[i0].x, poses[i1].x, f);
     const countShift = Math.sin(clamp01((s - 0.7) / 1.6) * Math.PI);
-    rig.position.x = aspect > 1.3 ? 0.9 - countShift * 0.5 : -countShift * 0.6;
-    rig.position.y = aspect < 0.9 ? 1.05 - seg(s, 3.95, 4.7) * 0.5 : 0;
-    rig.scale.setScalar(aspect < 0.9 ? 1 - seg(s, 3.95, 4.7) * 0.16 : 1);
+    const sendShift = seg(s, 2.5, 3.0) * (1 - seg(s, 3.75, 4.2));
+    rig.position.x = aspect > 1.3 ? 0.9 - countShift * 0.5 - sendShift * 0.55 : (aspect < 0.9 ? countShift * 0.15 - seg(s, 3.95, 4.7) * 0.12 : -countShift * 0.6 - sendShift * 0.35);
+    rig.position.y = aspect < 0.9 ? 1.05 - sendShift * 0.7 - seg(s, 3.95, 4.7) * 0.5 : 0;
+    rig.scale.setScalar(aspect < 0.9 ? 0.84 - sendShift * 0.12 - seg(s, 3.95, 4.7) * 0.18 : 1);
 
     // where things go depends on how much room the screen gives
     const narrow = aspect < 0.9;
@@ -142,8 +155,12 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
       else pp.position.set(Math.min(2.7, hw * 0.92) - k * 0.62, -0.75, -0.7 - (k % 2) * 0.6);
       pp.lookAt(occa.lensOrigin.getWorldPosition(v).setY(pp.position.y));
     });
-    ac.g.position.set(narrow ? -0.25 : -1.0, narrow ? rig.position.y + 1.05 : 1.5, -1.5);
-    ac.g.scale.setScalar(narrow ? 0.48 : 0.62);
+    // the AC is across the room: in front of the device and up to the left, facing it
+    // on the side the device turns to, so the rings never cross its face
+    if (narrow) ac.g.position.set(0.45, rig.position.y + 1.05, 1.2);
+    else ac.g.position.set(1.75, 0.95, 0.7);
+    ac.g.scale.setScalar(narrow ? 0.4 : 0.5);
+    ac.g.rotation.set(0.15, -0.55, 0); // front towards the device and the reader
     // the view cone runs from the lens to the middle of the group
     occa.lensOrigin.getWorldPosition(coneRig.position);
     centroid.set(0, 0, 0);
@@ -179,12 +196,13 @@ export function mountTour(root: HTMLElement, canvas: HTMLCanvasElement, labelsEl
     ac.draw(s > 3.2 ? '25°' : '');
     const now = performance.now();
     let ir = 0;
-    if (send > 0.5 && s > 3.05 && s < 3.95) {
+    if (send > 0.5 && s > 2.95 && s < 3.8) {
       ir = 0.6 + Math.sin(now / 90) * 0.4;
       if (now - lastPulse > 650 && !reduced) {
-        ac.g.getWorldPosition(acTarget);
-        occa.irOrigin.getWorldPosition(v);
-        pulses.emit(occa.irOrigin, acTarget.sub(v).normalize(), { speed: 2.6, life: 900 });
+        // aim at the AC's receiver, near its display
+        acTarget.set(-0.85, 0.0, 0.3);
+        ac.g.localToWorld(acTarget);
+        pulses.emit(occa.irOrigin, { to: acTarget, life: 1000 });
         lastPulse = now;
       }
     }

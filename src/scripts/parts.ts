@@ -8,7 +8,6 @@
 // z out of the board.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export type Parts = Record<string, THREE.Object3D>;
 
@@ -34,10 +33,12 @@ function restyle(mat: THREE.MeshStandardMaterial, cache: Map<string, THREE.MeshS
   return m;
 }
 
-export async function loadParts(url: string): Promise<Parts> {
+// The GLB is quantised (KHR_mesh_quantization, read natively by three.js) but not
+// meshopt-compressed, so no WebAssembly decoder is needed. `src` is a URL, or the
+// file's bytes when a host can't serve .glb files.
+export async function loadParts(src: string | ArrayBuffer): Promise<Parts> {
   const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync(url);
+  const gltf = typeof src === 'string' ? await loader.loadAsync(src) : await loader.parseAsync(src, '');
   const cache = new Map<string, THREE.MeshStandardMaterial>();
   const parts: Parts = {};
   for (const node of [...gltf.scene.children]) {
